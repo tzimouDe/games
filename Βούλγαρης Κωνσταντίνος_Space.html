@@ -1,0 +1,1703 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER ARCADE HUB - 3 Retro Παιχνίδια</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Press Start 2P & Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff007f;
+            --neon-purple: #bc13fe;
+            --neon-green: #0aff68;
+            --neon-yellow: #ffe600;
+            --bg-dark: #070812;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-arcade {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* CRT Scanline & Grid Background Effect */
+        .cyber-grid {
+            background-image: 
+                linear-gradient(to right, rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        .scanlines::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        /* Neon Glows */
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.4), inset 0 0 10px rgba(0, 243, 255, 0.2);
+            border: 1px solid rgba(0, 243, 255, 0.6);
+        }
+        .glow-pink {
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.4), inset 0 0 10px rgba(255, 0, 127, 0.2);
+            border: 1px solid rgba(255, 0, 127, 0.6);
+        }
+        .glow-green {
+            box-shadow: 0 0 15px rgba(10, 255, 104, 0.4), inset 0 0 10px rgba(10, 255, 104, 0.2);
+            border: 1px solid rgba(10, 255, 104, 0.6);
+        }
+
+        .text-glow-cyan {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.8), 0 0 20px rgba(0, 243, 255, 0.4);
+        }
+        .text-glow-pink {
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.8), 0 0 20px rgba(255, 0, 127, 0.4);
+        }
+
+        /* Arcade Buttons */
+        .btn-arcade {
+            transition: all 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-arcade:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.15);
+        }
+        .btn-arcade:active {
+            transform: translateY(1px);
+        }
+
+        /* Canvas styling */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+            background: #04050a;
+        }
+    </style>
+</head>
+<body class="cyber-grid scanlines min-h-screen flex flex-col">
+
+    <!-- Top Navigation / Header -->
+    <header class="w-full border-b border-cyan-500/30 bg-slate-950/80 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('menu')">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                    <span class="text-xl">🕹️</span>
+                </div>
+                <div>
+                    <h1 class="font-cyber font-black text-lg sm:text-xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-fuchsia-400 to-yellow-300">
+                        CYBER ARCADE
+                    </h1>
+                    <p class="text-[11px] text-cyan-400/80 font-mono tracking-widest uppercase">3-IN-1 EDITION</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="soundToggleBtn" onclick="toggleAudio()" class="px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline" id="soundLabel">Ήχος: ON</span>
+                </button>
+                <button id="backToMenuBtn" onclick="switchView('menu')" class="hidden px-3 py-2 rounded-lg bg-fuchsia-600/20 border border-fuchsia-500/60 hover:bg-fuchsia-600/40 text-fuchsia-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                    <span>🏠</span>
+                    <span>Αρχικό Μενού</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col justify-center">
+
+        <!-- ==================== MAIN MENU ==================== -->
+        <section id="view-menu" class="space-y-8 animate-fadeIn">
+            <div class="text-center space-y-3 max-w-2xl mx-auto">
+                <div class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 text-xs font-mono uppercase tracking-widest">
+                    ΕΤΟΙΜΟΙ ΓΙΑ ΔΡΑΣΗ • INSERT COIN
+                </div>
+                <h2 class="font-cyber text-3xl sm:text-5xl font-black text-white text-glow-cyan">
+                    ΔΙΑΛΕΞΕ ΠΑΙΧΝΙΔΙ
+                </h2>
+                <p class="text-slate-400 text-sm sm:text-base">
+                    Τρία κλασικά arcade mini-games με ήχο synthwave. Παίξε μόνος σου ή προκάλεσε έναν φίλο στον ίδιο υπολογιστή!
+                </p>
+            </div>
+
+            <!-- 3 Game Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Card 1: Virus Defender -->
+                <div class="bg-slate-900/80 backdrop-blur-sm rounded-2xl p-6 glow-cyan flex flex-col justify-between hover:scale-[1.02] transition-transform duration-200">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded-md bg-cyan-500/20 text-cyan-300 text-xs font-mono font-bold">1 PLAYER</span>
+                            <span class="text-xs text-slate-400 font-mono">HIGH: <strong id="menu-virus-high" class="text-cyan-400">0</strong></span>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-4xl mb-4 shadow-inner">
+                            🛡️
+                        </div>
+                        <h3 class="font-cyber text-xl font-bold text-cyan-300 mb-2">Virus Defender</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            Είσαι το Antivirus του συστήματος! Εξόντωσε Trojans, Worms και Bugs πριν καταστρέψουν τα αρχεία του πυρήνα.
+                        </p>
+                        <div class="bg-slate-950/70 rounded-xl p-3 text-xs text-slate-400 space-y-1 border border-slate-800 mb-6">
+                            <div>⬅️ ➡️ ή <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-300">A</kbd>/<kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-300">D</kbd> : Κίνηση</div>
+                            <div><kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-cyan-300">SPACE</kbd> : Λέιζερ Antivirus</div>
+                        </div>
+                    </div>
+                    <button onclick="switchView('virus')" class="btn-arcade w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-cyber font-black tracking-wider shadow-lg shadow-cyan-500/30">
+                        ΠΑΙΞΕ ΤΩΡΑ ▶
+                    </button>
+                </div>
+
+                <!-- Card 2: Cyber Rhythm -->
+                <div class="bg-slate-900/80 backdrop-blur-sm rounded-2xl p-6 glow-pink flex flex-col justify-between hover:scale-[1.02] transition-transform duration-200">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded-md bg-pink-500/20 text-pink-300 text-xs font-mono font-bold">RHYTHM</span>
+                            <span class="text-xs text-slate-400 font-mono">HIGH: <strong id="menu-rhythm-high" class="text-pink-400">0</strong></span>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-pink-500/10 border border-pink-400/30 flex items-center justify-center text-4xl mb-4 shadow-inner">
+                            🎵
+                        </div>
+                        <h3 class="font-cyber text-xl font-bold text-pink-400 mb-2">Cyber Rhythm</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            Πάτα τα πλήκτρα στον ρυθμό της ηλεκτρονικής μελωδίας! Διάλεξε επίπεδο δυσκολίας και χτίσε τεράστιο Combo.
+                        </p>
+                        <div class="bg-slate-950/70 rounded-xl p-3 text-xs text-slate-400 space-y-1 border border-slate-800 mb-6">
+                            <div>Πλήκτρα: <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-pink-300">A</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-pink-300">S</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-pink-300">D</kbd> <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-pink-300">F</kbd></div>
+                            <div>Επιλογές: Εύκολο / Κανονικό / Δύσκολο</div>
+                        </div>
+                    </div>
+                    <button onclick="switchView('rhythm')" class="btn-arcade w-full py-3.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-cyber font-black tracking-wider shadow-lg shadow-pink-500/30">
+                        ΠΑΙΞΕ ΤΩΡΑ ▶
+                    </button>
+                </div>
+
+                <!-- Card 3: 2-Player Tank Maze -->
+                <div class="bg-slate-900/80 backdrop-blur-sm rounded-2xl p-6 glow-green flex flex-col justify-between hover:scale-[1.02] transition-transform duration-200">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-mono font-bold">2 PLAYERS LOCAL</span>
+                            <span class="text-xs text-emerald-400 font-mono">VERSUS 🔥</span>
+                        </div>
+                        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center text-4xl mb-4 shadow-inner">
+                            🚜
+                        </div>
+                        <h3 class="font-cyber text-xl font-bold text-emerald-400 mb-2">Tank Maze Duel</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            Μονομαχία 2 παικτών στον ίδιο υπολογιστή! Οι σφαίρες αναπηδούν στους τοίχους του λαβυρίνθου. Πρώτος στις 5 νίκες!
+                        </p>
+                        <div class="bg-slate-950/70 rounded-xl p-3 text-xs text-slate-400 space-y-1 border border-slate-800 mb-6">
+                            <div><span class="text-cyan-400 font-bold">P1:</span> WASD + <kbd class="px-1 py-0.5 bg-slate-800 rounded">SPACE</kbd> / <kbd class="px-1 py-0.5 bg-slate-800 rounded">Q</kbd></div>
+                            <div><span class="text-orange-400 font-bold">P2:</span> Βελάκια + <kbd class="px-1 py-0.5 bg-slate-800 rounded">ENTER</kbd> / <kbd class="px-1 py-0.5 bg-slate-800 rounded">M</kbd></div>
+                        </div>
+                    </div>
+                    <button onclick="switchView('tanks')" class="btn-arcade w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-600 text-slate-950 font-cyber font-black tracking-wider shadow-lg shadow-emerald-500/30">
+                        ΜΟΝΟΜΑΧΙΑ 2P ▶
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== GAME 1: VIRUS DEFENDER ==================== -->
+        <section id="view-virus" class="hidden space-y-4">
+            <!-- Top HUD -->
+            <div class="bg-slate-900/90 border border-cyan-500/40 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4 sm:gap-6">
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">ΣΚΟΡ</div>
+                        <div id="virus-score" class="font-cyber text-xl sm:text-2xl font-black text-cyan-400">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">ΚΥΜΑ (WAVE)</div>
+                        <div id="virus-wave" class="font-cyber text-xl sm:text-2xl font-black text-yellow-400">1</div>
+                    </div>
+                    <div id="virus-powerup-badge" class="hidden px-2.5 py-1 rounded-lg bg-purple-500/20 border border-purple-400 text-purple-300 text-xs font-bold animate-pulse">
+                        ⚡ RAPID FIRE
+                    </div>
+                </div>
+
+                <!-- System Core Integrity Bar -->
+                <div class="flex-1 min-w-[200px] max-w-xs">
+                    <div class="flex justify-between text-xs font-mono mb-1">
+                        <span class="text-slate-300">ΑΚΕΡΑΙΟΤΗΤΑ ΣΥΣΤΗΜΑΤΟΣ</span>
+                        <span id="virus-hp-text" class="text-emerald-400 font-bold">100%</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="virus-hp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game Canvas Wrapper -->
+            <div class="relative w-full h-[58vh] min-h-[400px] max-h-[620px] rounded-2xl glow-cyan overflow-hidden bg-slate-950">
+                <canvas id="virusCanvas"></canvas>
+
+                <!-- Start / Game Over Overlay -->
+                <div id="virus-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+                    <div class="text-5xl mb-3">🛡️</div>
+                    <h3 id="virus-overlay-title" class="font-cyber text-2xl sm:text-4xl font-black text-cyan-400 text-glow-cyan mb-2">
+                        VIRUS DEFENDER
+                    </h3>
+                    <p id="virus-overlay-desc" class="text-slate-300 max-w-md text-sm sm:text-base mb-6">
+                        Προστάτεψε τα αρχεία του συστήματος! Κατέστρεψε τους ιούς (<span class="text-rose-400 font-bold">Trojans</span>, <span class="text-yellow-300 font-bold">Worms</span>, <span class="text-purple-400 font-bold">Bugs</span>) και μάζεψε αναβαθμίσεις.
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="virus-start-btn" onclick="VirusGame.start()" class="btn-arcade px-8 py-4 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-cyber font-black text-base sm:text-lg shadow-lg shadow-cyan-500/40">
+                            ΕΚΚΙΝΗΣΗ ANTIVIRUS ▶
+                        </button>
+                        <button id="virus-home-btn" onclick="switchView('menu')" class="hidden btn-arcade px-6 py-4 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-cyan-400/70 text-cyan-300 font-cyber font-black text-base sm:text-lg shadow-lg">
+                            🏠 HOME
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile / Touch Controls for Virus Defender -->
+            <div class="flex sm:hidden items-center justify-between gap-3 pt-1">
+                <div class="flex gap-2 flex-1">
+                    <button id="v-touch-left" class="flex-1 py-4 rounded-xl bg-slate-800 active:bg-cyan-600 border border-slate-700 text-2xl font-bold">⬅️</button>
+                    <button id="v-touch-right" class="flex-1 py-4 rounded-xl bg-slate-800 active:bg-cyan-600 border border-slate-700 text-2xl font-bold">➡️</button>
+                </div>
+                <button id="v-touch-fire" class="flex-1 py-4 rounded-xl bg-cyan-500 active:bg-cyan-400 text-slate-950 font-cyber font-black text-lg">FIRE 🔥</button>
+            </div>
+        </section>
+
+        <!-- ==================== GAME 2: CYBER RHYTHM ==================== -->
+        <section id="view-rhythm" class="hidden space-y-4">
+            <!-- Top Controls & Difficulty -->
+            <div class="bg-slate-900/90 border border-pink-500/40 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-4 sm:gap-6">
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">ΣΚΟΡ</div>
+                        <div id="rhythm-score" class="font-cyber text-xl sm:text-2xl font-black text-pink-400">0</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">COMBO</div>
+                        <div id="rhythm-combo" class="font-cyber text-xl sm:text-2xl font-black text-cyan-400">0x</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-slate-400 font-mono uppercase">ΑΚΡΙΒΕΙΑ</div>
+                        <div id="rhythm-acc" class="font-cyber text-lg sm:text-xl font-bold text-emerald-400">100%</div>
+                    </div>
+                </div>
+
+                <!-- Difficulty Selector -->
+                <div class="flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                    <button onclick="RhythmGame.setDifficulty('easy')" id="diff-easy" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300">Εύκολο</button>
+                    <button onclick="RhythmGame.setDifficulty('normal')" id="diff-normal" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-pink-600 text-white shadow">Κανονικό</button>
+                    <button onclick="RhythmGame.setDifficulty('hard')" id="diff-hard" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300">Δύσκολο</button>
+                </div>
+            </div>
+
+            <!-- Rhythm Canvas Wrapper -->
+            <div class="relative w-full h-[58vh] min-h-[420px] max-h-[620px] rounded-2xl glow-pink overflow-hidden bg-slate-950">
+                <canvas id="rhythmCanvas"></canvas>
+
+                <!-- Start / Results Overlay -->
+                <div id="rhythm-overlay" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+                    <div class="text-5xl mb-3">🎹</div>
+                    <h3 id="rhythm-overlay-title" class="font-cyber text-2xl sm:text-4xl font-black text-pink-400 text-glow-pink mb-2">
+                        CYBER RHYTHM
+                    </h3>
+                    <div id="rhythm-grade-box" class="hidden my-3 px-6 py-3 rounded-2xl bg-slate-900 border border-pink-500/50">
+                        <div class="text-xs text-slate-400 font-mono">ΒΑΘΜΟΛΟΓΙΑ</div>
+                        <div id="rhythm-grade" class="font-cyber text-5xl font-black text-yellow-400">S</div>
+                        <div id="rhythm-stats" class="text-xs text-slate-300 mt-1"></div>
+                    </div>
+                    <p id="rhythm-overlay-desc" class="text-slate-300 max-w-md text-sm sm:text-base mb-6">
+                        Πάτα <kbd class="px-2 py-0.5 bg-slate-800 rounded text-cyan-300 font-bold">A</kbd> <kbd class="px-2 py-0.5 bg-slate-800 rounded text-pink-300 font-bold">S</kbd> <kbd class="px-2 py-0.5 bg-slate-800 rounded text-yellow-300 font-bold">D</kbd> <kbd class="px-2 py-0.5 bg-slate-800 rounded text-emerald-300 font-bold">F</kbd> (ή πάτα πάνω στις στήλες) μόλις οι νότες φτάσουν στη φωτεινή γραμμή!
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="rhythm-start-btn" onclick="RhythmGame.start()" class="btn-arcade px-8 py-4 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-cyber font-black text-base sm:text-lg shadow-lg shadow-pink-500/40">
+                            ΕΝΑΡΞΗ ΤΡΑΓΟΥΔΙΟΥ 🎵
+                        </button>
+                        <button id="rhythm-home-btn" onclick="switchView('menu')" class="hidden btn-arcade px-6 py-4 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-pink-400/70 text-pink-300 font-cyber font-black text-base sm:text-lg shadow-lg">
+                            🏠 HOME
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Touch Pads for Mobile/Mouse -->
+            <div class="grid grid-cols-4 gap-2 sm:gap-4 max-w-xl mx-auto">
+                <button onpointerdown="RhythmGame.triggerLane(0)" class="py-3.5 rounded-xl bg-cyan-500/20 active:bg-cyan-500/50 border border-cyan-400/60 font-cyber font-black text-cyan-300 text-lg">A</button>
+                <button onpointerdown="RhythmGame.triggerLane(1)" class="py-3.5 rounded-xl bg-pink-500/20 active:bg-pink-500/50 border border-pink-400/60 font-cyber font-black text-pink-300 text-lg">S</button>
+                <button onpointerdown="RhythmGame.triggerLane(2)" class="py-3.5 rounded-xl bg-yellow-500/20 active:bg-yellow-500/50 border border-yellow-400/60 font-cyber font-black text-yellow-300 text-lg">D</button>
+                <button onpointerdown="RhythmGame.triggerLane(3)" class="py-3.5 rounded-xl bg-emerald-500/20 active:bg-emerald-500/50 border border-emerald-400/60 font-cyber font-black text-emerald-300 text-lg">F</button>
+            </div>
+        </section>
+
+        <!-- ==================== GAME 3: 2-PLAYER TANK MAZE ==================== -->
+        <section id="view-tanks" class="hidden space-y-4">
+            <!-- Scoreboard Header -->
+            <div class="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-4">
+                <!-- Player 1 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center font-cyber font-black text-cyan-300">P1</div>
+                    <div>
+                        <div class="text-xs text-cyan-300 font-bold">ΠΑΙΚΤΗΣ 1 (WASD + SPACE)</div>
+                        <div class="flex items-center gap-1 mt-1" id="p1-stars"></div>
+                    </div>
+                </div>
+
+                <!-- Round Info -->
+                <div class="text-center">
+                    <div class="text-[10px] text-slate-400 font-mono uppercase">ΣΤΟΧΟΣ: 5 ΝΙΚΕΣ</div>
+                    <div id="tank-round-status" class="font-cyber text-sm sm:text-base font-bold text-emerald-400">ΓΥΡΟΣ 1</div>
+                </div>
+
+                <!-- Player 2 -->
+                <div class="flex items-center gap-3">
+                    <div class="text-right">
+                        <div class="text-xs text-orange-400 font-bold">ΠΑΙΚΤΗΣ 2 (ΒΕΛΑΚΙΑ + ENTER)</div>
+                        <div class="flex items-center justify-end gap-1 mt-1" id="p2-stars"></div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/20 border border-orange-400 flex items-center justify-center font-cyber font-black text-orange-300">P2</div>
+                </div>
+            </div>
+
+            <!-- Tank Maze Canvas Wrapper -->
+            <div class="relative w-full h-[60vh] min-h-[420px] max-h-[640px] rounded-2xl glow-green overflow-hidden bg-slate-950">
+                <canvas id="tankCanvas"></canvas>
+
+                <!-- Start / Match Winner Overlay -->
+                <div id="tank-overlay" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10">
+                    <div class="text-5xl mb-3">🚜💥🚜</div>
+                    <h3 id="tank-overlay-title" class="font-cyber text-2xl sm:text-4xl font-black text-emerald-400 mb-2">
+                        TANK MAZE DUEL (2P)
+                    </h3>
+                    <p id="tank-overlay-desc" class="text-slate-300 max-w-lg text-sm sm:text-base mb-6">
+                        Οι σφαίρες αναπηδούν στους τοίχους! Μάζεψε τα Power-Ups στο κέντρο (<span class="text-yellow-300 font-bold">Triple Shot</span>, <span class="text-cyan-300 font-bold">Speed</span>) και κέρδισε 5 γύρους!
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-3">
+                        <button id="tank-start-btn" onclick="TankGame.startMatch()" class="btn-arcade px-8 py-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-600 text-slate-950 font-cyber font-black text-base sm:text-lg shadow-lg shadow-emerald-500/40">
+                            ΕΝΑΡΞΗ ΜΑΧΗΣ ⚔️
+                        </button>
+                        <button id="tank-home-btn" onclick="switchView('menu')" class="hidden btn-arcade px-6 py-4 rounded-xl bg-slate-800 hover:bg-slate-700 border-2 border-emerald-400/70 text-emerald-300 font-cyber font-black text-base sm:text-lg shadow-lg">
+                            🏠 HOME
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        /* =========================================================================
+           1. WEB AUDIO SYNTHESIZER ENGINE (Zero external files needed!)
+           ========================================================================= */
+        const SoundFX = {
+            ctx: null,
+            enabled: true,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            playTone(freq, type = 'sine', duration = 0.15, vol = 0.15, slideFreq = null) {
+                if (!this.enabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideFreq, now + duration);
+                }
+
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration);
+            },
+
+            laser() { this.playTone(880, 'sawtooth', 0.12, 0.1, 220); },
+            explosion() { this.playTone(140, 'square', 0.28, 0.18, 35); },
+            powerup() {
+                this.playTone(523.25, 'sine', 0.1, 0.15);
+                setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.15), 70);
+                setTimeout(() => this.playTone(1046.5, 'sine', 0.2, 0.15), 140);
+            },
+            ricochet() { this.playTone(1200, 'triangle', 0.06, 0.08, 600); },
+            hit() { this.playTone(180, 'sawtooth', 0.15, 0.15, 80); },
+            rhythmNote(lane, quality) {
+                const freqs = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+                const mult = quality === 'PERFECT' ? 1 : 0.5;
+                this.playTone(freqs[lane], 'triangle', 0.22, 0.2 * mult);
+            },
+            rhythmMiss() { this.playTone(110, 'sawtooth', 0.18, 0.12, 75); }
+        };
+
+        function toggleAudio() {
+            SoundFX.enabled = !SoundFX.enabled;
+            document.getElementById('soundIcon').textContent = SoundFX.enabled ? '🔊' : '🔇';
+            document.getElementById('soundLabel').textContent = SoundFX.enabled ? 'Ήχος: ON' : 'Ήχος: OFF';
+        }
+
+        /* =========================================================================
+           2. NAVIGATION & GLOBAL STATE
+           ========================================================================= */
+        let currentView = 'menu';
+        const highScores = {
+            virus: parseInt(localStorage.getItem('arcade_virus_high') || '0'),
+            rhythm: parseInt(localStorage.getItem('arcade_rhythm_high') || '0')
+        };
+
+        function updateMenuHighScores() {
+            document.getElementById('menu-virus-high').textContent = highScores.virus;
+            document.getElementById('menu-rhythm-high').textContent = highScores.rhythm;
+        }
+        updateMenuHighScores();
+
+        function switchView(view) {
+            // Stop all running games cleanly
+            VirusGame.stop();
+            RhythmGame.stop();
+            TankGame.stop();
+
+            ['menu', 'virus', 'rhythm', 'tanks'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            currentView = view;
+
+            const backBtn = document.getElementById('backToMenuBtn');
+            if (view === 'menu') {
+                backBtn.classList.add('hidden');
+                updateMenuHighScores();
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+
+            // Resize canvases on view switch
+            if (view === 'virus') VirusGame.resize();
+            if (view === 'rhythm') RhythmGame.resize();
+            if (view === 'tanks') TankGame.resize();
+        }
+
+        // Global keyboard prevention for game keys when playing
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && currentView !== 'menu') {
+                e.preventDefault();
+            }
+            keys[e.code] = true;
+
+            if (currentView === 'rhythm') {
+                if (e.code === 'KeyA') RhythmGame.triggerLane(0);
+                if (e.code === 'KeyS') RhythmGame.triggerLane(1);
+                if (e.code === 'KeyD') RhythmGame.triggerLane(2);
+                if (e.code === 'KeyF') RhythmGame.triggerLane(3);
+            }
+
+            if (currentView === 'tanks') {
+                if (e.code === 'Space' || e.code === 'KeyQ') TankGame.shoot(0);
+                if (e.code === 'Enter' || e.code === 'KeyM') TankGame.shoot(1);
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        window.addEventListener('resize', () => {
+            if (currentView === 'virus') VirusGame.resize();
+            if (currentView === 'rhythm') RhythmGame.resize();
+            if (currentView === 'tanks') TankGame.resize();
+        });
+
+        /* =========================================================================
+           3. GAME 1: VIRUS DEFENDER (SPACE / ANTIVIRUS SHOOTER)
+           ========================================================================= */
+        const VirusGame = {
+            canvas: document.getElementById('virusCanvas'),
+            ctx: null,
+            animId: null,
+            running: false,
+            width: 800,
+            height: 500,
+            score: 0,
+            wave: 1,
+            hp: 100,
+            player: { x: 400, y: 440, w: 44, h: 36, speed: 7, cooldown: 0, powerupTimer: 0, powerType: null },
+            bullets: [],
+            enemies: [],
+            particles: [],
+            powerups: [],
+            spawnTimer: 0,
+            touchLeft: false,
+            touchRight: false,
+            touchFire: false,
+
+            init() {
+                this.ctx = this.canvas.getContext('2d');
+                // Mobile touch bindings
+                const bindTouch = (id, prop) => {
+                    const el = document.getElementById(id);
+                    el.addEventListener('pointerdown', (e) => { e.preventDefault(); this[prop] = true; });
+                    el.addEventListener('pointerup', () => this[prop] = false);
+                    el.addEventListener('pointerleave', () => this[prop] = false);
+                };
+                bindTouch('v-touch-left', 'touchLeft');
+                bindTouch('v-touch-right', 'touchRight');
+                bindTouch('v-touch-fire', 'touchFire');
+            },
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.width = this.canvas.width = rect.width;
+                this.height = this.canvas.height = rect.height;
+                this.player.y = this.height - 55;
+                this.player.x = Math.min(Math.max(this.player.x, 30), this.width - 30);
+            },
+
+            start() {
+                SoundFX.init();
+                this.resize();
+                this.score = 0;
+                this.wave = 1;
+                this.hp = 100;
+                this.bullets = [];
+                this.enemies = [];
+                this.particles = [];
+                this.powerups = [];
+                this.player.x = this.width / 2;
+                this.player.powerupTimer = 0;
+                this.player.powerType = null;
+                this.running = true;
+
+                document.getElementById('virus-overlay').classList.add('hidden');
+                this.updateHUD();
+                this.loop();
+            },
+
+            stop() {
+                this.running = false;
+                if (this.animId) cancelAnimationFrame(this.animId);
+            },
+
+            updateHUD() {
+                document.getElementById('virus-score').textContent = this.score;
+                document.getElementById('virus-wave').textContent = this.wave;
+                document.getElementById('virus-hp-text').textContent = `${Math.max(0, this.hp)}%`;
+                const bar = document.getElementById('virus-hp-bar');
+                bar.style.width = `${Math.max(0, this.hp)}%`;
+                bar.className = this.hp > 50 
+                    ? 'h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-200'
+                    : this.hp > 25 
+                        ? 'h-full bg-yellow-400 transition-all duration-200'
+                        : 'h-full bg-rose-500 transition-all duration-200';
+
+                const badge = document.getElementById('virus-powerup-badge');
+                if (this.player.powerupTimer > 0) {
+                    badge.classList.remove('hidden');
+                    badge.textContent = this.player.powerType === 'TRIPLE' ? '🔱 TRIPLE LASER' : '⚡ RAPID FIRE';
+                } else {
+                    badge.classList.add('hidden');
+                }
+            },
+
+            spawnEnemy() {
+                const rand = Math.random();
+                let type = 'trojan'; // Fast red
+                let hp = 1;
+                let speed = 1.6 + this.wave * 0.22;
+                let radius = 16;
+
+                if (rand > 0.72) {
+                    type = 'bug'; // Tanky purple
+                    hp = 3 + Math.floor(this.wave / 2);
+                    speed = 0.9 + this.wave * 0.12;
+                    radius = 24;
+                } else if (rand > 0.4) {
+                    type = 'worm'; // Zig-zag yellow
+                    hp = 2;
+                    speed = 1.3 + this.wave * 0.18;
+                    radius = 18;
+                }
+
+                this.enemies.push({
+                    x: Math.random() * (this.width - 80) + 40,
+                    y: -30,
+                    type,
+                    hp,
+                    maxHp: hp,
+                    speed,
+                    radius,
+                    phase: Math.random() * Math.PI * 2
+                });
+            },
+
+            createExplosion(x, y, color, count = 14) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const spd = Math.random() * 4 + 1;
+                    this.particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * spd,
+                        vy: Math.sin(angle) * spd,
+                        life: 1,
+                        color
+                    });
+                }
+            },
+
+            update() {
+                // Wave progression
+                this.wave = 1 + Math.floor(this.score / 250);
+
+                // Player movement
+                if (keys['ArrowLeft'] || keys['KeyA'] || this.touchLeft) {
+                    this.player.x -= this.player.speed;
+                }
+                if (keys['ArrowRight'] || keys['KeyD'] || this.touchRight) {
+                    this.player.x += this.player.speed;
+                }
+                this.player.x = Math.max(26, Math.min(this.width - 26, this.player.x));
+
+                // Powerup timer
+                if (this.player.powerupTimer > 0) {
+                    this.player.powerupTimer--;
+                    if (this.player.powerupTimer === 0) this.player.powerType = null;
+                }
+
+                // Shooting
+                if (this.player.cooldown > 0) this.player.cooldown--;
+                if ((keys['Space'] || keys['ArrowUp'] || keys['KeyW'] || this.touchFire) && this.player.cooldown <= 0) {
+                    SoundFX.laser();
+                    if (this.player.powerType === 'TRIPLE') {
+                        this.bullets.push({ x: this.player.x, y: this.player.y - 18, vx: 0, vy: -10 });
+                        this.bullets.push({ x: this.player.x - 10, y: this.player.y - 12, vx: -1.8, vy: -9.8 });
+                        this.bullets.push({ x: this.player.x + 10, y: this.player.y - 12, vx: 1.8, vy: -9.8 });
+                        this.player.cooldown = 14;
+                    } else {
+                        this.bullets.push({ x: this.player.x, y: this.player.y - 18, vx: 0, vy: -11 });
+                        this.player.cooldown = this.player.powerType === 'RAPID' ? 6 : 13;
+                    }
+                }
+
+                // Update bullets
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const b = this.bullets[i];
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    if (b.y < -20) this.bullets.splice(i, 1);
+                }
+
+                // Spawn enemies
+                this.spawnTimer--;
+                if (this.spawnTimer <= 0) {
+                    this.spawnEnemy();
+                    this.spawnTimer = Math.max(22, 75 - this.wave * 5);
+                }
+
+                // Update enemies
+                const firewallY = this.height - 22;
+                for (let i = this.enemies.length - 1; i >= 0; i--) {
+                    const e = this.enemies[i];
+                    e.y += e.speed;
+                    if (e.type === 'worm') {
+                        e.phase += 0.08;
+                        e.x += Math.sin(e.phase) * 2.5;
+                        e.x = Math.max(25, Math.min(this.width - 25, e.x));
+                    }
+
+                    // Bullet collision
+                    for (let j = this.bullets.length - 1; j >= 0; j--) {
+                        const b = this.bullets[j];
+                        const dist = Math.hypot(e.x - b.x, e.y - b.y);
+                        if (dist < e.radius + 6) {
+                            this.bullets.splice(j, 1);
+                            e.hp--;
+                            SoundFX.hit();
+                            this.createExplosion(b.x, b.y, '#00f3ff', 5);
+                            if (e.hp <= 0) {
+                                const pts = e.type === 'bug' ? 35 : e.type === 'worm' ? 20 : 10;
+                                this.score += pts;
+                                const color = e.type === 'bug' ? '#c084fc' : e.type === 'worm' ? '#fde047' : '#fb7185';
+                                this.createExplosion(e.x, e.y, color, 18);
+                                SoundFX.explosion();
+
+                                // Chance to drop powerup
+                                if (Math.random() < 0.16) {
+                                    const pTypes = ['RAPID', 'TRIPLE', 'HEAL'];
+                                    const pType = pTypes[Math.floor(Math.random() * pTypes.length)];
+                                    this.powerups.push({ x: e.x, y: e.y, type: pType, vy: 2.3 });
+                                }
+                                this.enemies.splice(i, 1);
+                            }
+                            break;
+                        }
+                    }
+
+                    // Check if enemy breached the System Files firewall
+                    if (this.enemies[i] && e.y + e.radius >= firewallY) {
+                        this.hp -= e.type === 'bug' ? 25 : 15;
+                        this.createExplosion(e.x, firewallY, '#ff0055', 20);
+                        SoundFX.explosion();
+                        this.enemies.splice(i, 1);
+                        if (this.hp <= 0) {
+                            this.gameOver();
+                            return;
+                        }
+                    }
+                }
+
+                // Update powerups
+                for (let i = this.powerups.length - 1; i >= 0; i--) {
+                    const p = this.powerups[i];
+                    p.y += p.vy;
+                    if (Math.hypot(p.x - this.player.x, p.y - this.player.y) < 35) {
+                        SoundFX.powerup();
+                        if (p.type === 'HEAL') {
+                            this.hp = Math.min(100, this.hp + 25);
+                        } else {
+                            this.player.powerType = p.type;
+                            this.player.powerupTimer = 420; // ~7 seconds
+                        }
+                        this.powerups.splice(i, 1);
+                    } else if (p.y > this.height) {
+                        this.powerups.splice(i, 1);
+                    }
+                }
+
+                // Particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const pt = this.particles[i];
+                    pt.x += pt.vx;
+                    pt.y += pt.vy;
+                    pt.life -= 0.035;
+                    if (pt.life <= 0) this.particles.splice(i, 1);
+                }
+
+                this.updateHUD();
+            },
+
+            draw() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.width, this.height);
+
+                // Subtle digital matrix grid
+                ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x < this.width; x += 40) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.height); ctx.stroke();
+                }
+
+                // System Files Firewall Line at bottom
+                const fwY = this.height - 20;
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
+                ctx.fillRect(0, fwY, this.width, 20);
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, fwY); ctx.lineTo(this.width, fwY); ctx.stroke();
+                ctx.fillStyle = '#6ee7b7';
+                ctx.font = '10px monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText('=== SYSTEM CORE FILES / FIREWALL ===', this.width / 2, fwY + 14);
+
+                // Draw Antivirus Ship
+                ctx.save();
+                ctx.translate(this.player.x, this.player.y);
+                ctx.fillStyle = '#00f3ff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.moveTo(0, -20);
+                ctx.lineTo(22, 14);
+                ctx.lineTo(0, 6);
+                ctx.lineTo(-22, 14);
+                ctx.closePath();
+                ctx.fill();
+                // Shield core dot
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+
+                // Draw Bullets
+                ctx.fillStyle = '#00f3ff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 8;
+                this.bullets.forEach(b => {
+                    ctx.fillRect(b.x - 2.5, b.y - 8, 5, 16);
+                });
+                ctx.shadowBlur = 0;
+
+                // Draw Enemies
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                this.enemies.forEach(e => {
+                    ctx.save();
+                    ctx.translate(e.x, e.y);
+                    if (e.type === 'trojan') {
+                        ctx.fillStyle = '#f43f5e';
+                        ctx.beginPath();
+                        ctx.moveTo(0, 16); ctx.lineTo(-16, -12); ctx.lineTo(16, -12); ctx.closePath();
+                        ctx.fill();
+                        ctx.font = '16px sans-serif';
+                        ctx.fillText('👾', 0, -2);
+                    } else if (e.type === 'worm') {
+                        ctx.fillStyle = '#eab308';
+                        ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill();
+                        ctx.font = '18px sans-serif';
+                        ctx.fillText('🐛', 0, 1);
+                    } else {
+                        ctx.fillStyle = '#9333ea';
+                        ctx.fillRect(-e.radius, -e.radius, e.radius * 2, e.radius * 2);
+                        ctx.font = '22px sans-serif';
+                        ctx.fillText('🦠', 0, 1);
+                        // HP bar on tanky bug
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(-16, -e.radius - 8, 32, 4);
+                        ctx.fillStyle = '#c084fc';
+                        ctx.fillRect(-16, -e.radius - 8, 32 * (e.hp / e.maxHp), 4);
+                    }
+                    ctx.restore();
+                });
+
+                // Draw Powerups
+                this.powerups.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.fillStyle = p.type === 'HEAL' ? '#10b981' : p.type === 'TRIPLE' ? '#a855f7' : '#eab308';
+                    ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 12px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(p.type === 'HEAL' ? '+HP' : p.type === 'TRIPLE' ? '3X' : '⚡', 0, 0);
+                    ctx.restore();
+                });
+
+                // Draw Particles
+                this.particles.forEach(pt => {
+                    ctx.globalAlpha = Math.max(0, pt.life);
+                    ctx.fillStyle = pt.color;
+                    ctx.fillRect(pt.x - 2, pt.y - 2, 4, 4);
+                });
+                ctx.globalAlpha = 1;
+            },
+
+            loop() {
+                if (!this.running) return;
+                this.update();
+                this.draw();
+                this.animId = requestAnimationFrame(() => this.loop());
+            },
+
+            gameOver() {
+                this.running = false;
+                if (this.score > highScores.virus) {
+                    highScores.virus = this.score;
+                    localStorage.setItem('arcade_virus_high', this.score);
+                }
+                const overlay = document.getElementById('virus-overlay');
+                document.getElementById('virus-overlay-title').textContent = 'SYSTEM INFECTED!';
+                document.getElementById('virus-overlay-desc').innerHTML = `Οι ιοί κατέστρεψαν το Firewall!<br><strong class="text-cyan-400 text-xl">Τελικό Σκορ: ${this.score}</strong> (Κύμα ${this.wave})`;
+                document.getElementById('virus-start-btn').textContent = 'ΠΑΙΞΕ ΞΑΝΑ 🔄';
+                document.getElementById('virus-home-btn').classList.remove('hidden');
+                overlay.classList.remove('hidden');
+            }
+        };
+        VirusGame.init();
+
+        /* =========================================================================
+           4. GAME 2: CYBER RHYTHM (A, S, D, F)
+           ========================================================================= */
+        const RhythmGame = {
+            canvas: document.getElementById('rhythmCanvas'),
+            ctx: null,
+            animId: null,
+            running: false,
+            width: 600,
+            height: 500,
+            difficulty: 'normal',
+            score: 0,
+            combo: 0,
+            maxCombo: 0,
+            hits: 0,
+            totalNotes: 0,
+            notes: [],
+            feedbacks: [],
+            laneFlashes: [0, 0, 0, 0],
+            songTimer: 0,
+            songDuration: 1800, // ~30 seconds energetic synth track
+            spawnCooldown: 0,
+            melodyStep: 0,
+
+            laneColors: ['#00f3ff', '#ff007f', '#ffe600', '#0aff68'],
+            laneKeys: ['A', 'S', 'D', 'F'],
+
+            // Catchy Synthwave Melody Sequence (lanes 0..3)
+            melodyPattern: [
+                0, 1, 2, 3, 2, 1, 0, 2,
+                1, 1, 3, 2, 0, 3, 2, 1,
+                0, 2, 1, 3, 0, 1, 2, 3,
+                3, 2, 1, 0, 1, 2, 3, 3
+            ],
+
+            init() {
+                this.ctx = this.canvas.getContext('2d');
+                this.canvas.addEventListener('pointerdown', (e) => {
+                    if (!this.running) return;
+                    const rect = this.canvas.getBoundingClientRect();
+                    const clickX = e.clientX - rect.left;
+                    const laneWidth = this.getLaneArea().width / 4;
+                    const startX = this.getLaneArea().startX;
+                    const lane = Math.floor((clickX - startX) / laneWidth);
+                    if (lane >= 0 && lane < 4) {
+                        this.triggerLane(lane);
+                    }
+                });
+            },
+
+            setDifficulty(diff) {
+                this.difficulty = diff;
+                ['easy', 'normal', 'hard'].forEach(d => {
+                    const btn = document.getElementById(`diff-${d}`);
+                    if (d === diff) {
+                        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-pink-600 text-white shadow';
+                    } else {
+                        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-800 text-slate-300';
+                    }
+                });
+            },
+
+            getLaneArea() {
+                const areaWidth = Math.min(this.width - 24, 460);
+                const startX = (this.width - areaWidth) / 2;
+                return { startX, width: areaWidth, laneW: areaWidth / 4 };
+            },
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.width = this.canvas.width = rect.width;
+                this.height = this.canvas.height = rect.height;
+            },
+
+            start() {
+                SoundFX.init();
+                this.resize();
+                this.score = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.hits = 0;
+                this.totalNotes = 0;
+                this.notes = [];
+                this.feedbacks = [];
+                this.songTimer = 0;
+                this.melodyStep = 0;
+                this.spawnCooldown = 20;
+                this.running = true;
+
+                document.getElementById('rhythm-overlay').classList.add('hidden');
+                document.getElementById('rhythm-grade-box').classList.add('hidden');
+                this.updateHUD();
+                this.loop();
+            },
+
+            stop() {
+                this.running = false;
+                if (this.animId) cancelAnimationFrame(this.animId);
+            },
+
+            updateHUD() {
+                document.getElementById('rhythm-score').textContent = this.score;
+                document.getElementById('rhythm-combo').textContent = `${this.combo}x`;
+                const acc = this.totalNotes === 0 ? 100 : Math.round((this.hits / this.totalNotes) * 100);
+                document.getElementById('rhythm-acc').textContent = `${acc}%`;
+            },
+
+            triggerLane(lane) {
+                if (!this.running) return;
+                this.laneFlashes[lane] = 1;
+                const hitLineY = this.height - 65;
+
+                // Find closest note in this lane
+                let bestIdx = -1;
+                let bestDist = Infinity;
+                for (let i = 0; i < this.notes.length; i++) {
+                    const n = this.notes[i];
+                    if (n.lane === lane && !n.hit) {
+                        const dist = Math.abs(n.y - hitLineY);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestIdx = i;
+                        }
+                    }
+                }
+
+                if (bestIdx !== -1 && bestDist < 55) {
+                    const note = this.notes[bestIdx];
+                    note.hit = true;
+                    this.notes.splice(bestIdx, 1);
+                    this.hits++;
+                    this.combo++;
+                    if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+                    const isPerfect = bestDist < 24;
+                    const points = (isPerfect ? 100 : 50) + Math.min(this.combo * 5, 100);
+                    this.score += points;
+
+                    SoundFX.rhythmNote(lane, isPerfect ? 'PERFECT' : 'GOOD');
+                    this.addFeedback(lane, isPerfect ? 'PERFECT!' : 'GOOD!', isPerfect ? '#ffe600' : '#00f3ff');
+                } else {
+                    // Empty tap penalty
+                    this.combo = 0;
+                    SoundFX.rhythmMiss();
+                    this.addFeedback(lane, 'MISS', '#f43f5e');
+                }
+                this.updateHUD();
+            },
+
+            addFeedback(lane, text, color) {
+                const { startX, laneW } = this.getLaneArea();
+                this.feedbacks.push({
+                    x: startX + lane * laneW + laneW / 2,
+                    y: this.height - 95,
+                    text,
+                    color,
+                    life: 1
+                });
+            },
+
+            update() {
+                this.songTimer++;
+
+                // Speed & Spawn intervals per difficulty
+                const config = {
+                    easy: { speed: 3.4, interval: 36, doubleChance: 0 },
+                    normal: { speed: 4.8, interval: 24, doubleChance: 0.15 },
+                    hard: { speed: 6.4, interval: 16, doubleChance: 0.3 }
+                }[this.difficulty];
+
+                // Spawn notes until near end of song
+                if (this.songTimer < this.songDuration - 120) {
+                    this.spawnCooldown--;
+                    if (this.spawnCooldown <= 0) {
+                        const lane = this.melodyPattern[this.melodyStep % this.melodyPattern.length];
+                        this.notes.push({ lane, y: -20, hit: false });
+                        this.totalNotes++;
+
+                        // Occasional chord on Normal/Hard
+                        if (Math.random() < config.doubleChance) {
+                            const secondLane = (lane + 2) % 4;
+                            this.notes.push({ lane: secondLane, y: -20, hit: false });
+                            this.totalNotes++;
+                        }
+
+                        this.melodyStep++;
+                        this.spawnCooldown = config.interval;
+                    }
+                }
+
+                // Move notes
+                const hitLineY = this.height - 65;
+                for (let i = this.notes.length - 1; i >= 0; i--) {
+                    const n = this.notes[i];
+                    n.y += config.speed;
+                    if (n.y > hitLineY + 55) {
+                        // Missed note
+                        this.notes.splice(i, 1);
+                        this.combo = 0;
+                        this.addFeedback(n.lane, 'MISS', '#f43f5e');
+                        this.updateHUD();
+                    }
+                }
+
+                // Decay lane flashes & feedbacks
+                for (let i = 0; i < 4; i++) {
+                    if (this.laneFlashes[i] > 0) this.laneFlashes[i] = Math.max(0, this.laneFlashes[i] - 0.08);
+                }
+                for (let i = this.feedbacks.length - 1; i >= 0; i--) {
+                    const f = this.feedbacks[i];
+                    f.y -= 1.2;
+                    f.life -= 0.03;
+                    if (f.life <= 0) this.feedbacks.splice(i, 1);
+                }
+
+                // End song check
+                if (this.songTimer >= this.songDuration && this.notes.length === 0) {
+                    this.finishSong();
+                }
+            },
+
+            draw() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.width, this.height);
+
+                const { startX, width: areaW, laneW } = this.getLaneArea();
+                const hitLineY = this.height - 65;
+
+                // Song progress bar at top
+                const progress = Math.min(1, this.songTimer / this.songDuration);
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(0, 0, this.width, 6);
+                ctx.fillStyle = '#ff007f';
+                ctx.fillRect(0, 0, this.width * progress, 6);
+
+                // Draw 4 Lanes
+                for (let i = 0; i < 4; i++) {
+                    const lx = startX + i * laneW;
+                    // Background column
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(15, 23, 42, 0.7)' : 'rgba(30, 41, 59, 0.45)';
+                    ctx.fillRect(lx, 6, laneW, this.height - 6);
+
+                    // Key press flash beam
+                    if (this.laneFlashes[i] > 0) {
+                        const grad = ctx.createLinearGradient(0, hitLineY, 0, 50);
+                        grad.addColorStop(0, this.laneColors[i] + '66');
+                        grad.addColorStop(1, 'transparent');
+                        ctx.fillStyle = grad;
+                        ctx.fillRect(lx, 50, laneW, hitLineY - 50);
+                    }
+
+                    // Divider
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                    ctx.strokeRect(lx, 6, laneW, this.height - 6);
+
+                    // Target Receptor Box at Hit Line
+                    ctx.strokeStyle = this.laneColors[i];
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(lx + 8, hitLineY - 16, laneW - 16, 32);
+
+                    // Key Letter Label
+                    ctx.fillStyle = this.laneColors[i];
+                    ctx.font = '900 18px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.laneKeys[i], lx + laneW / 2, hitLineY + 36);
+                }
+
+                // Draw Falling Notes
+                this.notes.forEach(n => {
+                    const nx = startX + n.lane * laneW + 10;
+                    const nw = laneW - 20;
+                    ctx.fillStyle = this.laneColors[n.lane];
+                    ctx.shadowColor = this.laneColors[n.lane];
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.roundRect(nx, n.y - 12, nw, 24, 8);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(nx + 6, n.y - 3, nw - 12, 6);
+                    ctx.shadowBlur = 0;
+                });
+
+                // Draw Feedback Popups
+                this.feedbacks.forEach(f => {
+                    ctx.globalAlpha = Math.max(0, f.life);
+                    ctx.fillStyle = f.color;
+                    ctx.font = '900 16px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(f.text, f.x, f.y);
+                });
+                ctx.globalAlpha = 1;
+            },
+
+            loop() {
+                if (!this.running) return;
+                this.update();
+                this.draw();
+                this.animId = requestAnimationFrame(() => this.loop());
+            },
+
+            finishSong() {
+                this.running = false;
+                if (this.score > highScores.rhythm) {
+                    highScores.rhythm = this.score;
+                    localStorage.setItem('arcade_rhythm_high', this.score);
+                }
+                const acc = this.totalNotes === 0 ? 100 : Math.round((this.hits / this.totalNotes) * 100);
+                const grade = acc >= 95 ? 'S' : acc >= 85 ? 'A' : acc >= 70 ? 'B' : 'C';
+
+                document.getElementById('rhythm-overlay-title').textContent = 'ΤΕΛΟΣ ΚΟΜΜΑΤΙΟΥ!';
+                document.getElementById('rhythm-grade').textContent = grade;
+                document.getElementById('rhythm-stats').textContent = `Σκορ: ${this.score} • Max Combo: ${this.maxCombo}x • Ακρίβεια: ${acc}%`;
+                document.getElementById('rhythm-grade-box').classList.remove('hidden');
+                document.getElementById('rhythm-start-btn').textContent = 'ΠΑΙΞΕ ΞΑΝΑ 🔄';
+                document.getElementById('rhythm-home-btn').classList.remove('hidden');
+                document.getElementById('rhythm-overlay').classList.remove('hidden');
+            }
+        };
+        RhythmGame.init();
+
+        /* =========================================================================
+           5. GAME 3: 2-PLAYER TANK MAZE DUEL (LOCAL VERSUS)
+           ========================================================================= */
+        const TankGame = {
+            canvas: document.getElementById('tankCanvas'),
+            ctx: null,
+            animId: null,
+            running: false,
+            width: 800,
+            height: 520,
+            scores: [0, 0],
+            round: 1,
+            roundTransition: false,
+            tanks: [],
+            bullets: [],
+            walls: [],
+            particles: [],
+            powerup: null,
+            powerupTimer: 0,
+
+            init() {
+                this.ctx = this.canvas.getContext('2d');
+            },
+
+            resize() {
+                const rect = this.canvas.parentElement.getBoundingClientRect();
+                this.width = this.canvas.width = rect.width;
+                this.height = this.canvas.height = rect.height;
+                if (this.running) this.buildMaze();
+            },
+
+            buildMaze() {
+                const w = this.width;
+                const h = this.height;
+                const t = 14; // wall thickness
+                // Symmetrical tactical arena walls
+                this.walls = [
+                    // Outer borders
+                    { x: 0, y: 0, w: w, h: t },
+                    { x: 0, y: h - t, w: w, h: t },
+                    { x: 0, y: 0, w: t, h: h },
+                    { x: w - t, y: 0, w: t, h: h },
+
+                    // Left & Right spawn cover
+                    { x: w * 0.22, y: h * 0.2, w: t, h: h * 0.25 },
+                    { x: w * 0.22, y: h * 0.55, w: t, h: h * 0.25 },
+                    { x: w * 0.78 - t, y: h * 0.2, w: t, h: h * 0.25 },
+                    { x: w * 0.78 - t, y: h * 0.55, w: t, h: h * 0.25 },
+
+                    // Center horizontal barriers
+                    { x: w * 0.36, y: h * 0.28, w: w * 0.28, h: t },
+                    { x: w * 0.36, y: h * 0.72 - t, w: w * 0.28, h: t },
+
+                    // Center pillars
+                    { x: w * 0.42, y: h * 0.44, w: t, h: h * 0.12 },
+                    { x: w * 0.58 - t, y: h * 0.44, w: t, h: h * 0.12 }
+                ];
+            },
+
+            updateScoreUI() {
+                const renderStars = (count, colorClass) => {
+                    let html = '';
+                    for (let i = 0; i < 5; i++) {
+                        html += i < count 
+                            ? `<span class="${colorClass} text-base">★</span>` 
+                            : `<span class="text-slate-700 text-base">★</span>`;
+                    }
+                    return html;
+                };
+                document.getElementById('p1-stars').innerHTML = renderStars(this.scores[0], 'text-cyan-400');
+                document.getElementById('p2-stars').innerHTML = renderStars(this.scores[1], 'text-orange-400');
+                document.getElementById('tank-round-status').textContent = `ΓΥΡΟΣ ${this.round}`;
+            },
+
+            startMatch() {
+                SoundFX.init();
+                this.resize();
+                this.scores = [0, 0];
+                this.round = 1;
+                document.getElementById('tank-overlay').classList.add('hidden');
+                this.startRound();
+            },
+
+            startRound() {
+                this.buildMaze();
+                this.bullets = [];
+                this.particles = [];
+                this.powerup = null;
+                this.powerupTimer = 180;
+                this.roundTransition = false;
+
+                this.tanks = [
+                    {
+                        id: 0,
+                        x: this.width * 0.1,
+                        y: this.height * 0.5,
+                        angle: 0,
+                        radius: 16,
+                        color: '#00f3ff',
+                        cooldown: 0,
+                        alive: true,
+                        buff: null,
+                        buffTimer: 0
+                    },
+                    {
+                        id: 1,
+                        x: this.width * 0.9,
+                        y: this.height * 0.5,
+                        angle: Math.PI,
+                        radius: 16,
+                        color: '#fb923c',
+                        cooldown: 0,
+                        alive: true,
+                        buff: null,
+                        buffTimer: 0
+                    }
+                ];
+
+                this.updateScoreUI();
+                if (!this.running) {
+                    this.running = true;
+                    this.loop();
+                }
+            },
+
+            stop() {
+                this.running = false;
+                if (this.animId) cancelAnimationFrame(this.animId);
+            },
+
+            shoot(playerIdx) {
+                if (!this.running || this.roundTransition) return;
+                const tank = this.tanks[playerIdx];
+                if (!tank || !tank.alive || tank.cooldown > 0) return;
+
+                SoundFX.laser();
+                const speed = 6.2;
+                const spawnDist = tank.radius + 8;
+
+                if (tank.buff === 'TRIPLE') {
+                    [-0.22, 0, 0.22].forEach(offset => {
+                        const a = tank.angle + offset;
+                        this.bullets.push({
+                            owner: playerIdx,
+                            x: tank.x + Math.cos(a) * spawnDist,
+                            y: tank.y + Math.sin(a) * spawnDist,
+                            vx: Math.cos(a) * speed,
+                            vy: Math.sin(a) * speed,
+                            bounces: 2,
+                            life: 240
+                        });
+                    });
+                } else {
+                    this.bullets.push({
+                        owner: playerIdx,
+                        x: tank.x + Math.cos(tank.angle) * spawnDist,
+                        y: tank.y + Math.sin(tank.angle) * spawnDist,
+                        vx: Math.cos(tank.angle) * speed,
+                        vy: Math.sin(tank.angle) * speed,
+                        bounces: 3,
+                        life: 320
+                    });
+                }
+                tank.cooldown = 28;
+            },
+
+            circleRectCollide(cx, cy, cr, rect) {
+                const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+                const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+                const dx = cx - closestX;
+                const dy = cy - closestY;
+                return (dx * dx + dy * dy) < (cr * cr);
+            },
+
+            explodeTank(tank) {
+                tank.alive = false;
+                SoundFX.explosion();
+                for (let i = 0; i < 28; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const s = Math.random() * 5 + 1;
+                    this.particles.push({
+                        x: tank.x, y: tank.y,
+                        vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                        life: 1, color: tank.color
+                    });
+                }
+
+                if (!this.roundTransition) {
+                    this.roundTransition = true;
+                    const winnerIdx = tank.id === 0 ? 1 : 0;
+                    this.scores[winnerIdx]++;
+                    this.updateScoreUI();
+
+                    setTimeout(() => {
+                        if (!this.running) return;
+                        if (this.scores[0] >= 5 || this.scores[1] >= 5) {
+                            this.endMatch();
+                        } else {
+                            this.round++;
+                            this.startRound();
+                        }
+                    }, 1400);
+                }
+            },
+
+            update() {
+                // Spawn center powerup periodically
+                if (!this.powerup) {
+                    this.powerupTimer--;
+                    if (this.powerupTimer <= 0) {
+                        this.powerup = {
+                            x: this.width * 0.5,
+                            y: this.height * 0.5,
+                            type: Math.random() > 0.5 ? 'TRIPLE' : 'SPEED'
+                        };
+                    }
+                }
+
+                // Controls for Tank 0 (WASD) & Tank 1 (Arrows)
+                const controls = [
+                    { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' },
+                    { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
+                ];
+
+                this.tanks.forEach((tank, idx) => {
+                    if (!tank.alive) return;
+                    const ctrl = controls[idx];
+                    if (tank.cooldown > 0) tank.cooldown--;
+                    if (tank.buffTimer > 0) {
+                        tank.buffTimer--;
+                        if (tank.buffTimer === 0) tank.buff = null;
+                    }
+
+                    const rotSpeed = 0.065;
+                    const moveSpeed = tank.buff === 'SPEED' ? 4.4 : 3.0;
+
+                    if (keys[ctrl.left]) tank.angle -= rotSpeed;
+                    if (keys[ctrl.right]) tank.angle += rotSpeed;
+
+                    let moveDir = 0;
+                    if (keys[ctrl.up]) moveDir = 1;
+                    if (keys[ctrl.down]) moveDir = -0.7;
+
+                    if (moveDir !== 0) {
+                        const nextX = tank.x + Math.cos(tank.angle) * moveSpeed * moveDir;
+                        const nextY = tank.y + Math.sin(tank.angle) * moveSpeed * moveDir;
+
+                        // Axis-separated wall collision for smooth sliding
+                        let hitX = false, hitY = false;
+                        for (const w of this.walls) {
+                            if (this.circleRectCollide(nextX, tank.y, tank.radius, w)) hitX = true;
+                            if (this.circleRectCollide(tank.x, nextY, tank.radius, w)) hitY = true;
+                        }
+                        if (!hitX) tank.x = nextX;
+                        if (!hitY) tank.y = nextY;
+                    }
+
+                    // Powerup pickup
+                    if (this.powerup && Math.hypot(tank.x - this.powerup.x, tank.y - this.powerup.y) < tank.radius + 14) {
+                        SoundFX.powerup();
+                        tank.buff = this.powerup.type;
+                        tank.buffTimer = 480;
+                        this.powerup = null;
+                        this.powerupTimer = 420;
+                    }
+                });
+
+                // Update bullets with wall ricochet
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const b = this.bullets[i];
+                    b.life--;
+                    if (b.life <= 0) {
+                        this.bullets.splice(i, 1);
+                        continue;
+                    }
+
+                    // Move X & check bounce
+                    b.x += b.vx;
+                    let bounced = false;
+                    for (const w of this.walls) {
+                        if (this.circleRectCollide(b.x, b.y, 4, w)) {
+                            b.x -= b.vx;
+                            b.vx = -b.vx;
+                            bounced = true;
+                            break;
+                        }
+                    }
+
+                    // Move Y & check bounce
+                    b.y += b.vy;
+                    for (const w of this.walls) {
+                        if (this.circleRectCollide(b.x, b.y, 4, w)) {
+                            b.y -= b.vy;
+                            b.vy = -b.vy;
+                            bounced = true;
+                            break;
+                        }
+                    }
+
+                    if (bounced) {
+                        b.bounces--;
+                        SoundFX.ricochet();
+                        if (b.bounces < 0) {
+                            this.bullets.splice(i, 1);
+                            continue;
+                        }
+                    }
+
+                    // Check tank hit (after initial grace frames so you don't shoot yourself instantly)
+                    for (const tank of this.tanks) {
+                        if (tank.alive && Math.hypot(b.x - tank.x, b.y - tank.y) < tank.radius + 3) {
+                            if (b.owner === tank.id && b.life > 305) continue;
+                            this.bullets.splice(i, 1);
+                            this.explodeTank(tank);
+                            break;
+                        }
+                    }
+                }
+
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life -= 0.03;
+                    if (p.life <= 0) this.particles.splice(i, 1);
+                }
+            },
+
+            draw() {
+                const ctx = this.ctx;
+                ctx.clearRect(0, 0, this.width, this.height);
+
+                // Arena grid
+                ctx.strokeStyle = 'rgba(16, 185, 129, 0.06)';
+                ctx.lineWidth = 1;
+                for (let x = 0; x < this.width; x += 35) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.height); ctx.stroke();
+                }
+                for (let y = 0; y < this.height; y += 35) {
+                    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.width, y); ctx.stroke();
+                }
+
+                // Draw Maze Walls
+                ctx.fillStyle = '#10b981';
+                ctx.shadowColor = '#10b981';
+                ctx.shadowBlur = 8;
+                this.walls.forEach(w => {
+                    ctx.fillRect(w.x, w.y, w.w, w.h);
+                });
+                ctx.shadowBlur = 0;
+
+                // Draw Powerup Crate
+                if (this.powerup) {
+                    ctx.save();
+                    ctx.translate(this.powerup.x, this.powerup.y);
+                    ctx.fillStyle = this.powerup.type === 'TRIPLE' ? '#eab308' : '#00f3ff';
+                    ctx.shadowColor = ctx.fillStyle;
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#04050a';
+                    ctx.font = 'bold 11px Orbitron, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(this.powerup.type === 'TRIPLE' ? '3X' : '⚡', 0, 0);
+                    ctx.restore();
+                }
+
+                // Draw Tanks
+                this.tanks.forEach(tank => {
+                    if (!tank.alive) return;
+                    ctx.save();
+                    ctx.translate(tank.x, tank.y);
+                    ctx.rotate(tank.angle);
+
+                    // Tank Body
+                    ctx.fillStyle = tank.color;
+                    ctx.shadowColor = tank.color;
+                    ctx.shadowBlur = 12;
+                    ctx.beginPath();
+                    ctx.roundRect(-15, -13, 30, 26, 5);
+                    ctx.fill();
+
+                    // Treads
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(-13, -15, 26, 4);
+                    ctx.fillRect(-13, 11, 26, 4);
+
+                    // Turret Barrel
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, -3, 22, 6);
+
+                    // Center Hatch
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                });
+
+                // Draw Bullets
+                this.bullets.forEach(b => {
+                    ctx.fillStyle = b.owner === 0 ? '#67e8f9' : '#fdba74';
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Draw Particles
+                this.particles.forEach(p => {
+                    ctx.globalAlpha = Math.max(0, p.life);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+                });
+                ctx.globalAlpha = 1;
+            },
+
+            loop() {
+                if (!this.running) return;
+                this.update();
+                this.draw();
+                this.animId = requestAnimationFrame(() => this.loop());
+            },
+
+            endMatch() {
+                this.running = false;
+                const p1Won = this.scores[0] >= 5;
+                document.getElementById('tank-overlay-title').textContent = p1Won ? '🏆 ΝΙΚΗΤΗΣ: ΠΑΙΚΤΗΣ 1!' : '🏆 ΝΙΚΗΤΗΣ: ΠΑΙΚΤΗΣ 2!';
+                document.getElementById('tank-overlay-desc').innerHTML = `Τελικό Σκορ: <strong class="text-cyan-400">${this.scores[0]}</strong> - <strong class="text-orange-400">${this.scores[1]}</strong>`;
+                document.getElementById('tank-start-btn').textContent = 'ΠΑΙΞΕ ΞΑΝΑ 🔄';
+                document.getElementById('tank-home-btn').classList.remove('hidden');
+                document.getElementById('tank-overlay').classList.remove('hidden');
+            }
+        };
+        TankGame.init();
+    </script>
+</body>
+</html>

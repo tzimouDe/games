@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Διαστημική Αποστολή</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #070b19;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    /* Κύριο πλαίσιο παιχνιδιού - Προσαρμόζεται σε μικρότερες οθόνες διατηρώντας την αναλογία */
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      aspect-ratio: 800 / 500;
+      border: 3px solid #2b3a67;
+      border-radius: 12px;
+      box-shadow: 0 0 30px rgba(56, 189, 248, 0.35);
+      background-color: #03050c;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD - Πάνω μπάρα πληροφοριών */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, rgba(10, 15, 35, 0.92), transparent);
+      font-size: 15px;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .hud-group {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hud-item span {
+      color: #38bdf8;
+    }
+
+    #shield-indicator {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid #38bdf8;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+    }
+
+    /* Κουμπιά ελέγχου πάνω δεξιά */
+    #top-controls {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .mini-btn {
+      background: rgba(30, 41, 59, 0.88);
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+      transition: all 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+
+    /* Επικαλύψεις (Overlays) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 9, 24, 0.88);
+      backdrop-filter: blur(3px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4.5vw, 40px);
+      color: #38bdf8;
+      text-shadow: 0 0 16px rgba(56, 189, 248, 0.75);
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 4vw, 34px);
+      color: #f43f5e;
+      text-shadow: 0 0 14px rgba(244, 63, 94, 0.7);
+      margin-bottom: 12px;
+    }
+
+    p {
+      color: #cbd5e1;
+      max-width: 520px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: white;
+      border: none;
+      padding: 12px 26px;
+      font-size: 17px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+      margin: 6px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.65);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    /* Πλαίσιο οδηγιών */
+    .instructions-box {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 16px;
+      text-align: left;
+      font-size: 13.5px;
+      max-width: 92%;
+    }
+
+    .instructions-box ul {
+      list-style: none;
+    }
+
+    .instructions-box li {
+      margin: 6px 0;
+      color: #e2e8f0;
+    }
+
+    .key-badge {
+      display: inline-block;
+      background: #1e293b;
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: monospace;
+      color: #38bdf8;
+      font-weight: bold;
+    }
+
+    /* Μήνυμα αλλαγής επιπέδου */
+    #level-banner {
+      position: absolute;
+      top: 85px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 28px;
+      font-weight: bold;
+      color: #facc15;
+      text-shadow: 0 0 14px rgba(250, 204, 21, 0.9);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 6;
+    }
+
+    /* Κουμπιά αφής για κινητά / tablet (εμφανίζονται προαιρετικά κάτω από το παιχνίδι) */
+    #touch-controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      width: 100%;
+      max-width: 800px;
+      justify-content: space-between;
+    }
+
+    .touch-btn {
+      flex: 1;
+      background: #1e293b;
+      color: #38bdf8;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .touch-btn:active {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    .touch-fire {
+      flex: 1.5;
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+
+    @media (min-width: 820px) {
+      #touch-controls {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-group">
+        <div class="hud-item">Σκορ: <span id="score-display">0</span></div>
+        <div class="hud-item">Ρεκόρ: <span id="highscore-display">0</span></div>
+        <div class="hud-item">Επίπεδο: <span id="level-display">1</span></div>
+        <div class="hud-item">Ζωές: <span id="lives-display">❤️❤️❤️</span></div>
+        <div id="shield-indicator">🛡️ Ασπίδα: <span id="shield-time">5.0</span>s</div>
+      </div>
+    </div>
+
+    <!-- Κουμπιά ελέγχου πάνω δεξιά -->
+    <div id="top-controls">
+      <button class="mini-btn" id="btn-sound" title="Ήχος">🔊</button>
+      <button class="mini-btn" id="btn-help">Οδηγίες</button>
+      <button class="mini-btn" id="btn-pause">Παύση (P)</button>
+      <button class="mini-btn" id="btn-restart-top">Επανεκκίνηση</button>
+    </div>
+
+    <!-- Μήνυμα επιπέδου -->
+    <div id="level-banner">ΕΠΙΠΕΔΟ 2!</div>
+
+    <!-- Καμβάς 800x500 -->
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+    <!-- Αρχική Οθόνη -->
+    <div id="start-screen" class="overlay">
+      <h1>ΔΙΑΣΤΗΜΙΚΗ ΑΠΟΣΤΟΛΗ</h1>
+      <p>Προστάτευσε τον γαλαξία! Κατάστρεψε τα εχθρικά σκάφη, μάζεψε ασπίδες προστασίας και σπάσε το ρεκόρ.</p>
+      <div class="instructions-box">
+        <ul>
+          <li><span class="key-badge">◄</span> <span class="key-badge">►</span> ή <span class="key-badge">A</span> <span class="key-badge">D</span> : Κίνηση σκάφους</li>
+          <li><span class="key-badge">▲</span> ή <span class="key-badge">Space</span> : Εκτόξευση βολής (+10 πόντοι ανά εχθρό)</li>
+          <li><span class="key-badge">P</span> : Παύση / Συνέχεια παιχνιδιού</li>
+          <li>🔵 <strong>Μπλε Σφαίρα (S)</strong> : Ειδική ασπίδα για 5 δευτερόλεπτα (ακυρώνει 1 χτύπημα)</li>
+        </ul>
+      </div>
+      <button class="btn" id="btn-start">Έναρξη Αποστολής</button>
+    </div>
+
+    <!-- Οθόνη Παύσης -->
+    <div id="pause-screen" class="overlay hidden">
+      <h1 style="color: #facc15;">ΠΑΥΣΗ</h1>
+      <p>Το παιχνίδι και οι μετρητές έχουν παγώσει.</p>
+      <button class="btn" id="btn-resume">Συνέχεια (P)</button>
+    </div>
+
+    <!-- Οθόνη Οδηγιών -->
+    <div id="help-screen" class="overlay hidden">
+      <h1 style="font-size: 30px;">ΟΔΗΓΙΕΣ ΠΑΙΧΝΙΔΙΟΥ</h1>
+      <div class="instructions-box">
+        <ul>
+          <li><span class="key-badge">◄</span> <span class="key-badge">►</span> ή <span class="key-badge">A</span> <span class="key-badge">D</span> : Μετακίνηση αριστερά / δεξιά</li>
+          <li><span class="key-badge">▲</span> ή <span class="key-badge">Space</span> : Βολή λέιζερ</li>
+          <li><span class="key-badge">P</span> : Παύση / Συνέχεια</li>
+          <li>❤️ <strong>3 Ζωές</strong> : Χάνεις 1 ζωή αν σε χτυπήσει εχθρός ή περάσει κάτω</li>
+          <li>⬆️ <strong>Επίπεδα</strong> : Κάθε 50 πόντους αυξάνεται η ταχύτητα &amp; συχνότητα εχθρών</li>
+          <li>🛡️ <strong>Ασπίδα (S)</strong> : Προστατεύει για 5s ή απορροφά 1 σύγκρουση</li>
+        </ul>
+      </div>
+      <button class="btn" id="btn-close-help">Επιστροφή</button>
+    </div>
+
+    <!-- Οθόνη Game Over -->
+    <div id="gameover-screen" class="overlay hidden">
+      <h2>ΤΕΛΟΣ ΠΑΙΧΝΙΔΙΟΥ</h2>
+      <p id="final-stats" style="font-size: 18px; color: #fff;"></p>
+      <div>
+        <button class="btn" id="btn-restart">Παίξε ξανά</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Κουμπιά αφής για mobile/tablet -->
+  <div id="touch-controls">
+    <button class="touch-btn" id="touch-left">◄ Αριστερά</button>
+    <button class="touch-btn touch-fire" id="touch-fire">🔥 ΒΟΛΗ</button>
+    <button class="touch-btn" id="touch-right">Δεξιά ►</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Στοιχεία UI
+    const scoreEl = document.getElementById('score-display');
+    const highScoreEl = document.getElementById('highscore-display');
+    const levelEl = document.getElementById('level-display');
+    const livesEl = document.getElementById('lives-display');
+    const shieldIndicator = document.getElementById('shield-indicator');
+    const shieldTimeEl = document.getElementById('shield-time');
+    const levelBanner = document.getElementById('level-banner');
+
+    const startScreen = document.getElementById('start-screen');
+    const pauseScreen = document.getElementById('pause-screen');
+    const helpScreen = document.getElementById('help-screen');
+    const gameOverScreen = document.getElementById('gameover-screen');
+    const finalStatsEl = document.getElementById('final-stats');
+
+    // Ασφαλής πρόσβαση στο localStorage
+    function getSavedHighScore() {
+      try {
+        return parseInt(localStorage.getItem('spaceMissionHighScore')) || 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveHighScore(val) {
+      try {
+        localStorage.setItem('spaceMissionHighScore', val);
+      } catch (e) {
+        // Αγνόηση αν το sandbox μπλοκάρει το localStorage
+      }
+    }
+
+    // Κατάσταση παιχνιδιού
+    let gameState = 'START'; // START, PLAYING, PAUSED, HELP, GAMEOVER
+    let score = 0;
+    let highScore = getSavedHighScore();
+    let level = 1;
+    let lives = 3;
+
+    highScoreEl.textContent = highScore;
+
+    // Πλήκτρα
+    const keys = {};
+
+    // Παίκτης
+    const player = {
+      width: 54,
+      height: 48,
+      x: canvas.width / 2 - 27,
+      y: canvas.height - 65,
+      speed: 6.2,
+      tilt: 0, // Κλίση σκάφους κατά την κίνηση
+      shieldActive: false,
+      shieldRemainingMs: 0,
+      muzzleFlash: 0
+    };
+
+    // Οντότητες παιχνιδιού
+    let starLayers = [];
+    let nebulae = [];
+    let planets = [];
+    let bullets = [];
+    let enemies = [];
+    let powerUps = [];
+    let particles = [];
+    let shockwaves = [];
+    let engineTrail = [];
+
+    // Δόνηση κάμερας (Camera Shake)
+    let shakeTime = 0;
+    let shakeIntensity = 0;
+
+    // Σύστημα Συνθετικού Ήχου (Web Audio API - χωρίς εξωτερικά αρχεία)
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'laser') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === 'explosion') {
+        // Λευκός θόρυβος φιλτραρισμένος για ρεαλιστική έκρηξη
+        const bufferSize = audioCtx.sampleRate * 0.28;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(650, now);
+        filter.frequency.exponentialRampToValueAtTime(80, now + 0.28);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } else if (type === 'shield') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.22);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'levelup') {
+        [440, 554, 659, 880].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+          gain.gain.setValueAtTime(0.09, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.18);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.18);
+        });
+      }
+    }
+
+    // Χρονιστές
+    let lastTime = 0;
+    let lastShotTime = 0;
+    const shotCooldown = 250; // ms μεταξύ βολών
+    let enemySpawnTimer = 0;
+    let powerUpSpawnTimer = 0;
+    let bannerTimeout = null;
+
+    // Δημιουργία ρεαλιστικού βαθέος διαστήματος (Parallax αστέρια, νεφελώματα, πλανήτες)
+    function initStars() {
+      starLayers = [
+        { count: 65, speed: 0.35, minR: 0.5, maxR: 1.1, alpha: 0.45, stars: [] }, // Μακρινά
+        { count: 40, speed: 0.95, minR: 1.0, maxR: 1.7, alpha: 0.75, stars: [] }, // Μεσαία
+        { count: 20, speed: 2.1,  minR: 1.5, maxR: 2.3, alpha: 0.95, stars: [] }  // Κοντινά
+      ];
+
+      const starColors = ['#ffffff', '#bae6fd', '#fef08a', '#e0e7ff'];
+      starLayers.forEach(layer => {
+        for (let i = 0; i < layer.count; i++) {
+          layer.stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            radius: layer.minR + Math.random() * (layer.maxR - layer.minR),
+            color: starColors[Math.floor(Math.random() * starColors.length)],
+            twinkle: Math.random() * Math.PI * 2
+          });
+        }
+      });
+
+      // Νεφελώματα
+      nebulae = [
+        { x: 180, y: 140, r: 240, color: 'rgba(30, 58, 138, 0.18)', speed: 0.12 },
+        { x: 640, y: 340, r: 270, color: 'rgba(88, 28, 135, 0.14)', speed: 0.15 },
+        { x: 420, y: 80,  r: 210, color: 'rgba(14, 116, 144, 0.13)', speed: 0.10 }
+      ];
+
+      // Μακρινοί πλανήτες
+      planets = [
+        { x: 670, y: 110, r: 34, speed: 0.18, c1: '#3b82f6', c2: '#0f172a', ring: true },
+        { x: 120, y: 390, r: 20, speed: 0.25, c1: '#f97316', c2: '#1e1b4b', ring: false }
+      ];
+    }
+
+    // Ενημέρωση HUD
+    function updateHUD() {
+      scoreEl.textContent = score;
+      highScoreEl.textContent = highScore;
+      levelEl.textContent = level;
+      livesEl.textContent = '❤️'.repeat(Math.max(0, lives)) || '0';
+
+      if (player.shieldActive) {
+        shieldIndicator.style.display = 'inline-block';
+        shieldTimeEl.textContent = (player.shieldRemainingMs / 1000).toFixed(1);
+      } else {
+        shieldIndicator.style.display = 'none';
+      }
+    }
+
+    // Εμφάνιση μηνύματος αλλαγής επιπέδου
+    function showLevelBanner(lvl) {
+      levelBanner.textContent = `ΕΠΙΠΕΔΟ ${lvl}!`;
+      levelBanner.style.opacity = '1';
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => {
+        levelBanner.style.opacity = '0';
+      }, 1600);
+    }
+
+    // Ενεργοποίηση δόνησης κάμερας
+    function triggerShake(intensity, durationMs) {
+      shakeIntensity = intensity;
+      shakeTime = durationMs;
+    }
+
+    // Ρεαλιστική έκρηξη με ωστικό κύμα, φλόγες, σπίθες και θραύσματα
+    function createExplosion(x, y, baseColor = '#f97316', isBig = false) {
+      // Ωστικό κύμα
+      shockwaves.push({
+        x, y,
+        radius: 4,
+        maxRadius: isBig ? 65 : 42,
+        alpha: 0.9,
+        color: baseColor
+      });
+
+      const count = isBig ? 32 : 20;
+      const fireColors = ['#ffffff', '#fef08a', '#fb923c', '#ef4444', baseColor];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (Math.random() * 4.5 + 1.2) * (isBig ? 1.3 : 1);
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 3.5 + 1.5,
+          life: 1.0,
+          decay: 0.022 + Math.random() * 0.025,
+          color: fireColors[Math.floor(Math.random() * fireColors.length)],
+          isSpark: Math.random() > 0.4
+        });
+      }
+    }
+
+    // Έναρξη / Επαναφορά παιχνιδιού
+    function resetGame() {
+      initAudio();
+      score = 0;
+      level = 1;
+      lives = 3;
+      player.x = canvas.width / 2 - player.width / 2;
+      player.tilt = 0;
+      player.shieldActive = false;
+      player.shieldRemainingMs = 0;
+      player.muzzleFlash = 0;
+
+      bullets = [];
+      enemies = [];
+      powerUps = [];
+      particles = [];
+      shockwaves = [];
+      engineTrail = [];
+      enemySpawnTimer = 0;
+      powerUpSpawnTimer = 0;
+      shakeTime = 0;
+
+      updateHUD();
+      startScreen.classList.add('hidden');
+      pauseScreen.classList.add('hidden');
+      helpScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+
+      gameState = 'PLAYING';
+      lastTime = performance.now();
+    }
+
+    // Απώλεια ζωής ή απορρόφηση από ασπίδα
+    function handlePlayerHit(x, y) {
+      if (player.shieldActive) {
+        player.shieldActive = false;
+        player.shieldRemainingMs = 0;
+        createExplosion(x, y, '#38bdf8', true);
+        triggerShake(5, 180);
+        playSound('shield');
+        updateHUD();
+        return;
+      }
+
+      lives -= 1;
+      createExplosion(player.x + player.width / 2, player.y + player.height / 2, '#f43f5e', true);
+      triggerShake(9, 300);
+      playSound('explosion');
+      updateHUD();
+
+      if (lives <= 0) {
+        gameState = 'GAMEOVER';
+        if (score > highScore) {
+          highScore = score;
+          saveHighScore(highScore);
+          updateHUD();
+        }
+        finalStatsEl.innerHTML = `Τελικό Σκορ: <strong>${score}</strong> | Επίπεδο: <strong>${level}</strong><br>Καλύτερο Ρεκόρ: <strong>${highScore}</strong>`;
+        gameOverScreen.classList.remove('hidden');
+      }
+    }
+
+    // Έλεγχος σύγκρουσης ορθογωνίων (με ελαφρώς πιο δίκαιο hitbox)
+    function isColliding(a, b) {
+      const padA = 4;
+      const padB = 3;
+      return (
+        a.x + padA < b.x + b.width - padB &&
+        a.x + a.width - padA > b.x + padB &&
+        a.y + padA < b.y + b.height - padB &&
+        a.y + a.height - padA > b.y + padB
+      );
+    }
+
+    // Ενημέρωση λογικής παιχνιδιού
+    function update(dt) {
+      if (dt > 100) dt = 16;
+
+      // Μείωση camera shake & muzzle flash
+      if (shakeTime > 0) shakeTime -= dt;
+      if (player.muzzleFlash > 0) player.muzzleFlash -= dt;
+
+      // Κίνηση νεφελωμάτων & πλανητών
+      nebulae.forEach(n => {
+        n.y += n.speed;
+        if (n.y - n.r > canvas.height) n.y = -n.r;
+      });
+      planets.forEach(p => {
+        p.y += p.speed;
+        if (p.y - p.r > canvas.height + 20) {
+          p.y = -p.r - 20;
+          p.x = 80 + Math.random() * (canvas.width - 160);
+        }
+      });
+
+      // Κίνηση πολυεπίπεδων αστεριών
+      starLayers.forEach(layer => {
+        layer.stars.forEach(s => {
+          s.y += layer.speed;
+          s.twinkle += 0.05;
+          if (s.y > canvas.height) {
+            s.y = 0;
+            s.x = Math.random() * canvas.width;
+          }
+        });
+      });
+
+      // Χρόνος ασπίδας
+      if (player.shieldActive) {
+        player.shieldRemainingMs -= dt;
+        if (player.shieldRemainingMs <= 0) {
+          player.shieldActive = false;
+          player.shieldRemainingMs = 0;
+        }
+        updateHUD();
+      }
+
+      // Κίνηση παίκτη & κλίση (banking/tilt)
+      let moveDir = 0;
+      if (keys['ArrowLeft'] || keys['KeyA']) {
+        player.x -= player.speed;
+        moveDir = -1;
+      }
+      if (keys['ArrowRight'] || keys['KeyD']) {
+        player.x += player.speed;
+        moveDir = 1;
+      }
+
+      // Ομαλή κλίση σκάφους
+      const targetTilt = moveDir * 0.22;
+      player.tilt += (targetTilt - player.tilt) * 0.18;
+
+      // Όρια οθόνης
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) {
+        player.x = canvas.width - player.width;
+      }
+
+      // Παραγωγή σωματιδίων καυσαερίων κινητήρα παίκτη
+      if (Math.random() < 0.85) {
+        [-11, 11].forEach(offsetX => {
+          engineTrail.push({
+            x: player.x + player.width / 2 + offsetX + (Math.random() - 0.5) * 3,
+            y: player.y + player.height - 4,
+            vx: (Math.random() - 0.5) * 0.6,
+            vy: 2.5 + Math.random() * 2,
+            size: 2.5 + Math.random() * 2,
+            life: 1.0
+          });
+        });
+      }
+
+      for (let i = engineTrail.length - 1; i >= 0; i--) {
+        const t = engineTrail[i];
+        t.x += t.vx;
+        t.y += t.vy;
+        t.life -= 0.07;
+        t.size *= 0.94;
+        if (t.life <= 0) engineTrail.splice(i, 1);
+      }
+
+      // Βολή με πάνω βελάκι (ArrowUp) ή Space
+      if (keys['ArrowUp'] || keys['Space']) {
+        const now = performance.now();
+        if (now - lastShotTime >= shotCooldown) {
+          bullets.push({
+            x: player.x + player.width / 2 - 3,
+            y: player.y - 12,
+            width: 6,
+            height: 18,
+            speed: 9.5
+          });
+          lastShotTime = now;
+          player.muzzleFlash = 65;
+          playSound('laser');
+        }
+      }
+
+      // Ενημέρωση βολών
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        bullets[i].y -= bullets[i].speed;
+        if (bullets[i].y + bullets[i].height < 0) {
+          bullets.splice(i, 1);
+        }
+      }
+
+      // Δυσκολία βάσει επιπέδου
+      const spawnInterval = Math.max(450, 1400 - (level - 1) * 140);
+      const enemySpeed = Math.min(6.2, 2.0 + (level - 1) * 0.45);
+
+      // Εμφάνιση εχθρών
+      enemySpawnTimer += dt;
+      if (enemySpawnTimer >= spawnInterval) {
+        enemySpawnTimer = 0;
+        const size = 42;
+        enemies.push({
+          x: Math.random() * (canvas.width - size),
+          y: -size,
+          width: size,
+          height: size,
+          speed: enemySpeed + Math.random() * 0.55,
+          wobblePhase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Περιστασιακή εμφάνιση Power-up ασπίδας (S)
+      powerUpSpawnTimer += dt;
+      if (powerUpSpawnTimer >= 11000) {
+        powerUpSpawnTimer = 0;
+        if (Math.random() < 0.8) {
+          powerUps.push({
+            x: Math.random() * (canvas.width - 32),
+            y: -32,
+            width: 32,
+            height: 32,
+            speed: 2.4,
+            pulse: 0
+          });
+        }
+      }
+
+      // Ενημέρωση Power-ups
+      for (let i = powerUps.length - 1; i >= 0; i--) {
+        const p = powerUps[i];
+        p.y += p.speed;
+        p.pulse += 0.1;
+
+        if (isColliding(player, p)) {
+          player.shieldActive = true;
+          player.shieldRemainingMs = 5000;
+          createExplosion(p.x + 16, p.y + 16, '#38bdf8', false);
+          playSound('shield');
+          powerUps.splice(i, 1);
+          updateHUD();
+          continue;
+        }
+
+        if (p.y > canvas.height) {
+          powerUps.splice(i, 1);
+        }
+      }
+
+      // Ενημέρωση εχθρών & συγκρούσεις
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        enemy.y += enemy.speed;
+        enemy.wobblePhase += 0.06;
+        let enemyDestroyed = false;
+
+        // 1. Σύγκρουση βολής - εχθρού
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          if (isColliding(bullets[j], enemy)) {
+            bullets.splice(j, 1);
+            enemies.splice(i, 1);
+            enemyDestroyed = true;
+
+            score += 10;
+            if (score > highScore) {
+              highScore = score;
+              saveHighScore(highScore);
+            }
+
+            // Αλλαγή επιπέδου κάθε 50 πόντους
+            const newLevel = Math.floor(score / 50) + 1;
+            if (newLevel > level) {
+              level = newLevel;
+              showLevelBanner(level);
+              playSound('levelup');
+            } else {
+              playSound('explosion');
+            }
+
+            createExplosion(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#f97316', false);
+            triggerShake(3.5, 110);
+            updateHUD();
+            break;
+          }
+        }
+
+        if (enemyDestroyed) continue;
+
+        // 2. Σύγκρουση εχθρού - παίκτη
+        if (isColliding(player, enemy)) {
+          enemies.splice(i, 1);
+          handlePlayerHit(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+          continue;
+        }
+
+        // 3. Εχθρός φτάνει στο κάτω όριο
+        if (enemy.y > canvas.height) {
+          enemies.splice(i, 1);
+          handlePlayerHit(enemy.x + enemy.width / 2, canvas.height - 10);
+        }
+      }
+
+      // Ενημέρωση σωματιδίων & ωστικών κυμάτων
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vx *= 0.96;
+        pt.vy *= 0.96;
+        pt.life -= pt.decay;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * 0.18;
+        sw.alpha -= 0.045;
+        if (sw.alpha <= 0) shockwaves.splice(i, 1);
+      }
+    }
+
+    // Σχεδίαση Ρεαλιστικού Σκάφους Παίκτη
+    function drawPlayerShip() {
+      const cx = player.x + player.width / 2;
+      const cy = player.y + player.height / 2;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(player.tilt);
+
+      // Σκιά / Αύρα κινητήρων
+      if (gameState === 'PLAYING') {
+        const flameLen = 14 + Math.random() * 10;
+        [-11, 11].forEach(ox => {
+          const grad = ctx.createLinearGradient(ox, 16, ox, 16 + flameLen);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.35, '#38bdf8');
+          grad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(ox - 4, 16);
+          ctx.lineTo(ox + 4, 16);
+          ctx.lineTo(ox, 16 + flameLen);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      // Πίσω ακροφύσια κινητήρων
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-15, 13, 8, 6);
+      ctx.fillRect(7, 13, 8, 6);
+
+      // Κύρια φτερά (Μεταλλικό gradient)
+      const wingGrad = ctx.createLinearGradient(-27, 0, 27, 0);
+      wingGrad.addColorStop(0, '#475569');
+      wingGrad.addColorStop(0.5, '#94a3b8');
+      wingGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = wingGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(27, 14);
+      ctx.lineTo(24, 19);
+      ctx.lineTo(0, 12);
+      ctx.lineTo(-24, 19);
+      ctx.lineTo(-27, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Κόκκινες αγωνιστικές/τακτικές λωρίδες στα φτερά
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-17, 6);
+      ctx.lineTo(-23, 14);
+      ctx.lineTo(-19, 15);
+      ctx.lineTo(-14, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(17, 6);
+      ctx.lineTo(23, 14);
+      ctx.lineTo(19, 15);
+      ctx.lineTo(14, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Κεντρική άτρακτος (3D μεταλλική σκίαση)
+      const bodyGrad = ctx.createLinearGradient(-10, -24, 10, 18);
+      bodyGrad.addColorStop(0, '#f8fafc');
+      bodyGrad.addColorStop(0.5, '#cbd5e1');
+      bodyGrad.addColorStop(1, '#64748b');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(10, -4);
+      ctx.lineTo(9, 18);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(-9, 18);
+      ctx.lineTo(-10, -4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Γυάλινο πιλοτήριο (Canopy) με αντανάκλαση
+      const glassGrad = ctx.createLinearGradient(0, -12, 0, 5);
+      glassGrad.addColorStop(0, '#0284c7');
+      glassGrad.addColorStop(0.5, '#38bdf8');
+      glassGrad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -3, 4.5, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Λευκή αντανάκλαση στο τζάμι
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.ellipse(-1.5, -6, 1.3, 4, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Λάμψη βολής στη μύτη (Muzzle flash)
+      if (player.muzzleFlash > 0) {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
+        ctx.beginPath();
+        ctx.arc(0, -26, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Ενεργειακή ασπίδα (Hex/Energy Forcefield)
+      if (player.shieldActive) {
+        const pulse = Math.sin(performance.now() * 0.01) * 2;
+        const shieldGrad = ctx.createRadialGradient(0, 0, 18, 0, 0, 36 + pulse);
+        shieldGrad.addColorStop(0, 'rgba(56, 189, 248, 0.02)');
+        shieldGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.22)');
+        shieldGrad.addColorStop(1, 'rgba(125, 211, 252, 0.75)');
+
+        ctx.fillStyle = shieldGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 36 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // Σχεδίαση Ρεαλιστικού Εχθρικού Μαχητικού (Alien Interceptor)
+    function drawEnemyShip(e) {
+      const cx = e.x + e.width / 2;
+      const cy = e.y + e.height / 2;
+      const tilt = Math.sin(e.wobblePhase) * 0.08;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tilt);
+
+      // Πίσω κινητήρας εχθρού
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.65)';
+      ctx.beginPath();
+      ctx.arc(0, -18, 5 + Math.random() * 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Εξωτερικά φτερά (Σκούρο μέταλλο με κόκκινες λεπτομέρειες)
+      const wingGrad = ctx.createLinearGradient(-21, -15, 21, 15);
+      wingGrad.addColorStop(0, '#881337');
+      wingGrad.addColorStop(0.5, '#e11d48');
+      wingGrad.addColorStop(1, '#4c0519');
+
+      ctx.fillStyle = wingGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 20);
+      ctx.lineTo(21, -8);
+      ctx.lineTo(15, -18);
+      ctx.lineTo(0, -10);
+      ctx.lineTo(-15, -18);
+      ctx.lineTo(-21, -8);
+      ctx.closePath();
+      ctx.fill();
+
+      // Εσωτερική θωράκιση
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(9, -6);
+      ctx.lineTo(0, -14);
+      ctx.lineTo(-9, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Λαμπερός ενεργειακός πυρήνας εχθρού
+      const coreGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, 6);
+      coreGrad.addColorStop(0, '#fef08a');
+      coreGrad.addColorStop(0.5, '#f43f5e');
+      coreGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Σχεδίαση γραφικών σκηνής
+    function draw() {
+      ctx.save();
+
+      // Εφαρμογή camera shake
+      if (shakeTime > 0) {
+        const dx = (Math.random() - 0.5) * shakeIntensity * 2;
+        const dy = (Math.random() - 0.5) * shakeIntensity * 2;
+        ctx.translate(dx, dy);
+      }
+
+      // Βαθύ διαστημικό υπόβαθρο
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGrad.addColorStop(0, '#02040a');
+      bgGrad.addColorStop(0.5, '#060b19');
+      bgGrad.addColorStop(1, '#091126');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Νεφελώματα (Nebulae)
+      nebulae.forEach(n => {
+        const grad = ctx.createRadialGradient(n.x, n.y, 10, n.x, n.y, n.r);
+        grad.addColorStop(0, n.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Μακρινοί πλανήτες
+      planets.forEach(p => {
+        const pGrad = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
+        pGrad.addColorStop(0, p.c1);
+        pGrad.addColorStop(1, p.c2);
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.ring) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(-0.35);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.r * 1.75, p.r * 0.42, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // Πολυεπίπεδα αστέρια (Parallax)
+      starLayers.forEach(layer => {
+        layer.stars.forEach(s => {
+          const alpha = layer.alpha * (0.75 + 0.25 * Math.sin(s.twinkle));
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+      ctx.globalAlpha = 1;
+
+      // Καυσαέρια κινητήρων παίκτη
+      engineTrail.forEach(t => {
+        ctx.fillStyle = `rgba(56, 189, 248, ${t.life * 0.6})`;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Βολές Πλάσματος
+      bullets.forEach(b => {
+        const bGrad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.height);
+        bGrad.addColorStop(0, '#ffffff');
+        bGrad.addColorStop(0.4, '#38bdf8');
+        bGrad.addColorStop(1, 'rgba(2, 132, 199, 0)');
+
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.width, b.height, 3);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      });
+
+      // Power-ups ασπίδας (Ενεργειακή Κάψουλα S)
+      powerUps.forEach(p => {
+        const cx = p.x + p.width / 2;
+        const cy = p.y + p.height / 2;
+        const glowR = 16 + Math.sin(p.pulse) * 3;
+
+        const orbGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, glowR);
+        orbGrad.addColorStop(0, '#ffffff');
+        orbGrad.addColorStop(0.4, '#38bdf8');
+        orbGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('S', cx, cy + 0.5);
+      });
+
+      // Εχθροί
+      enemies.forEach(drawEnemyShip);
+
+      // Σκάφος Παίκτη
+      drawPlayerShip();
+
+      // Ωστικά κύματα εκρήξεων
+      shockwaves.forEach(sw => {
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // Σωματίδια & σπίθες εκρήξεων
+      particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life);
+        if (pt.isSpark) {
+          ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+        } else {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+
+      ctx.restore();
+    }
+
+    // Κύριος βρόχος (Game Loop)
+    function gameLoop(timestamp) {
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+
+      if (gameState === 'PLAYING') {
+        update(dt);
+      }
+      draw();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Εναλλαγή Παύσης
+    function togglePause() {
+      if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        pauseScreen.classList.remove('hidden');
+      } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        pauseScreen.classList.add('hidden');
+        lastTime = performance.now();
+      }
+    }
+
+    // Ακροατές πληκτρολογίου
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      keys[e.code] = true;
+
+      if (e.code === 'KeyP') {
+        togglePause();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    // Ακροατές κουμπιών UI
+    const btnSound = document.getElementById('btn-sound');
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) initAudio();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', resetGame);
+    document.getElementById('btn-restart').addEventListener('click', resetGame);
+    document.getElementById('btn-restart-top').addEventListener('click', () => {
+      resetGame();
+    });
+    document.getElementById('btn-pause').addEventListener('click', togglePause);
+    document.getElementById('btn-resume').addEventListener('click', togglePause);
+
+    let previousStateBeforeHelp = 'START';
+    document.getElementById('btn-help').addEventListener('click', () => {
+      if (gameState === 'HELP') {
+        helpScreen.classList.add('hidden');
+        gameState = previousStateBeforeHelp;
+        if (gameState === 'PLAYING') lastTime = performance.now();
+        return;
+      }
+      previousStateBeforeHelp = gameState;
+      gameState = 'HELP';
+      helpScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      helpScreen.classList.add('hidden');
+      gameState = previousStateBeforeHelp;
+      if (gameState === 'PLAYING') {
+        lastTime = performance.now();
+      }
+    });
+
+    // Κουμπιά αφής (Touch controls)
+    const bindTouch = (id, keyCode) => {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyCode] = true; });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyCode] = false; });
+      btn.addEventListener('mousedown', () => { keys[keyCode] = true; });
+      btn.addEventListener('mouseup', () => { keys[keyCode] = false; });
+      btn.addEventListener('mouseleave', () => { keys[keyCode] = false; });
+    };
+
+    bindTouch('touch-left', 'ArrowLeft');
+    bindTouch('touch-right', 'ArrowRight');
+    bindTouch('touch-fire', 'Space');
+
+    // Εκκίνηση κατά το φόρτωμα της σελίδας
+    window.onload = function () {
+      initStars();
+      updateHUD();
+      lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>

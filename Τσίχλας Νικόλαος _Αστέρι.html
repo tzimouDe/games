@@ -1,0 +1,497 @@
+
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Πιάσε το αστέρι!</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+:root{
+	--theme-b:linear-gradient(#ffffffb3,#ffffffb3);
+	--theme-c:#121212;
+	--theme-cb:#ffffff;
+}
+body {
+    margin: 0;
+    padding: 25px 15px;
+    font-family: Arial, sans-serif;
+    background-image:var(--theme-b),linear-gradient(143deg,#ff00ff42,#ee82ee32,#ff00ff43);
+    color: var(--theme-c);
+    background-color:var(--theme-cb);
+    text-align: center;
+    min-height: 100vh;
+}
+
+.container {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 25px;
+    background: white;
+    border: 3px solid #bfdbfe;
+    border-radius: 22px;
+    box-shadow: 0 8px 25px rgba(30,64,175,.15);
+}
+
+h1 {
+    color: #1d4ed8;
+    font-size: 36px;
+}
+
+.subtitle {
+    font-size: 19px;
+    line-height: 1.5;
+}
+
+.info {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.info-box {
+    min-width: 180px;
+    padding: 15px 22px;
+    border-radius: 14px;
+    font-size: 23px;
+    font-weight: bold;
+    border: 2px solid;
+}
+
+#scoreBox {
+    background: #dbeafe;
+    border-color: #2563eb;
+    color: #1e40af;
+}
+
+#timerBox {
+    background: #fee2e2;
+    border-color: #dc2626;
+    color: #991b1b;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 15px 30px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 10px;
+    box-shadow: 0 4px 0 #1e40af;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+#message {
+    min-height: 38px;
+    margin: 15px 0;
+    font-size: 23px;
+    font-weight: bold;
+    color: #b91c1c;
+}
+
+#game {
+    width: 100%;
+    max-width: 650px;
+    height: 420px;
+    margin: 15px auto;
+    position: relative;
+    overflow: hidden;
+    background: #eff6ff;
+    border: 5px solid #2563eb;
+    border-radius: 16px;
+}
+
+#player {
+    width: 30px;
+    height: 30px;
+    background: #2563eb;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    position: absolute;
+    left: 50px;
+    top: 50px;
+    z-index: 2;
+}
+
+#star {
+    width: 30px;
+    height: 30px;
+    color: #eab308;
+    font-size: 34px;
+    line-height: 30px;
+    position: absolute;
+    left: 300px;
+    top: 200px;
+}
+
+.instructions {
+    color: #334155;
+    font-size: 17px;
+    line-height: 1.6;
+    margin-top: 18px;
+}
+
+.keyboard {
+    display: inline-block;
+    padding: 3px 9px;
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+@media (max-width: 600px) {
+    h1 {
+        font-size: 28px;
+    }
+
+    .container {
+        padding: 15px 10px;
+    }
+
+    #game {
+        height: 350px;
+    }
+
+    .info-box {
+        min-width: 140px;
+        font-size: 19px;
+    }
+}
+@media (prefers-color-scheme: dark) {
+	:root{
+		--theme-b:linear-gradient(#000000b3,#000000b3);
+		--theme-c:#e0e0e0;
+		--theme-cb:#000000;
+	}
+
+    .container {
+        background: #1e293b;
+        border-color: #7c3aed;
+    }
+
+    h1 {
+        color: #c4b5fd;
+    }
+
+    .subtitle,
+    .instructions {
+        color: #e2e8f0;
+    }
+
+    #game {
+        background: #0f172a;
+        border-color: #a78bfa;
+    }
+
+    #scoreBox {
+        background: #1e3a8a;
+        border-color: #60a5fa;
+        color: #dbeafe;
+    }
+
+    #timerBox {
+        background: #7f1d1d;
+        border-color: #f87171;
+        color: #fee2e2;
+    }
+
+    .keyboard {
+        background: #334155;
+        color: #ffffff;
+        border-color: #64748b;
+    }
+
+    button {
+        background: #7c3aed;
+        box-shadow: 0 4px 0 #4c1d95;
+    }
+
+    button:hover {
+        background: #6d28d9;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>⭐ Πιάσε το αστέρι! ⭐</h1>
+
+    <p class="subtitle">
+        Κινήσου με τα βελάκια και πιάσε τα αστέρια!
+        <br>
+        Μάζεψε όσο περισσότερους πόντους μπορείς!
+    </p>
+
+    <div class="info">
+
+        <div class="info-box" id="scoreBox">
+            🏆 Σκορ: <span id="score">0</span>
+        </div>
+
+        <div class="info-box" id="timerBox">
+            ⏱ Χρόνος: <span id="timer">30</span>
+        </div>
+
+    </div>
+
+    <button id="startButton">
+        ▶ Έναρξη / Νέο παιχνίδι
+    </button>
+
+    <div id="message" aria-live="polite"></div>
+
+    <div id="game">
+
+        <div id="player"></div>
+
+        <div id="star">★</div>
+
+    </div>
+
+    <div class="instructions">
+
+        <strong>Πώς παίζεται:</strong>
+        <br>
+
+        <span class="keyboard">↑</span> Πάνω
+        &nbsp;
+        <span class="keyboard">↓</span> Κάτω
+        &nbsp;
+        <span class="keyboard">←</span> Αριστερά
+        &nbsp;
+        <span class="keyboard">→</span> Δεξιά
+
+        <br><br>
+
+        Πιάσε το κίτρινο αστέρι για να κερδίσεις 1 πόντο!
+
+    </div>
+
+</div>
+
+<script>
+
+// Στοιχεία παιχνιδιού
+const player = document.getElementById("player");
+const star = document.getElementById("star");
+
+const pointsText = document.getElementById("score");
+const timerText = document.getElementById("timer");
+
+const message = document.getElementById("message");
+const startButton = document.getElementById("startButton");
+const game = document.getElementById("game");
+
+// Θέση παίκτη
+let x = 50;
+let y = 50;
+
+// Σκορ
+let points = 0;
+
+// Χρόνος
+let timeLeft = 30;
+
+// Ταχύτητα
+const speed = 10;
+
+// Διαστάσεις αντικειμένων
+const objectSize = 30;
+
+// Κατάσταση παιχνιδιού
+let gameRunning = false;
+
+// Χρονόμετρο
+let timerInterval = null;
+
+// Χρόνος λήξης
+let endTime = 0;
+
+
+// Τυχαία θέση αστεριού
+function moveStar() {
+
+    const maxX = game.clientWidth - objectSize;
+    const maxY = game.clientHeight - objectSize;
+
+    const starX = Math.floor(Math.random() * (maxX + 1));
+    const starY = Math.floor(Math.random() * (maxY + 1));
+
+    star.style.left = starX + "px";
+    star.style.top = starY + "px";
+}
+
+
+// Έλεγχος σύγκρουσης
+function checkCollision() {
+
+    const starX = parseInt(star.style.left) || 0;
+    const starY = parseInt(star.style.top) || 0;
+
+    if (
+        x < starX + objectSize &&
+        x + objectSize > starX &&
+        y < starY + objectSize &&
+        y + objectSize > starY
+    ) {
+
+        points++;
+
+        pointsText.textContent = points;
+
+        moveStar();
+    }
+}
+
+
+// Τέλος παιχνιδιού
+function endGame() {
+
+    gameRunning = false;
+
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    timeLeft = 0;
+    timerText.textContent = 0;
+
+    message.textContent =
+        "🎉 Τέλος παιχνιδιού! Τελικό σκορ: " + points;
+}
+
+
+// Ενημέρωση χρονόμετρου
+function updateTimer() {
+
+    if (!gameRunning) {
+        return;
+    }
+
+    const remaining = Math.max(
+        0,
+        Math.ceil((endTime - Date.now()) / 1000)
+    );
+
+    timeLeft = remaining;
+
+    timerText.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+        endGame();
+    }
+}
+
+
+// Έναρξη νέου παιχνιδιού
+function startGame() {
+
+    // Καθαρισμός προηγούμενου χρονόμετρου
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+    // Μηδενισμός σκορ
+    points = 0;
+    pointsText.textContent = points;
+
+    // Επαναφορά χρόνου
+    timeLeft = 30;
+    timerText.textContent = 30;
+
+    // Επαναφορά παίκτη
+    x = 50;
+    y = 50;
+
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    // Νέα θέση αστεριού
+    moveStar();
+
+    // Καθαρισμός μηνύματος
+    message.textContent = "";
+
+    // Ενεργοποίηση παιχνιδιού
+    gameRunning = true;
+
+    // Καθορισμός πραγματικού χρόνου λήξης
+    endTime = Date.now() + 30000;
+
+    // Πρώτη ενημέρωση
+    updateTimer();
+
+    // Ενημέρωση κάθε 100 milliseconds
+    timerInterval = setInterval(updateTimer, 100);
+}
+
+
+// Κουμπί έναρξης
+startButton.addEventListener("click", startGame);
+
+
+// Κίνηση με το πληκτρολόγιο
+document.addEventListener("keydown", function(event) {
+
+    if (!gameRunning) {
+        return;
+    }
+
+    if (
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown" ||
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight"
+    ) {
+        event.preventDefault();
+    }
+
+    if (event.key === "ArrowUp") {
+        y -= speed;
+    }
+
+    if (event.key === "ArrowDown") {
+        y += speed;
+    }
+
+    if (event.key === "ArrowLeft") {
+        x -= speed;
+    }
+
+    if (event.key === "ArrowRight") {
+        x += speed;
+    }
+
+    // Όρια περιοχής παιχνιδιού
+    const maxX = game.clientWidth - objectSize;
+    const maxY = game.clientHeight - objectSize;
+
+    x = Math.max(0, Math.min(x, maxX));
+    y = Math.max(0, Math.min(y, maxY));
+
+    // Ενημέρωση θέσης παίκτη
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    // Έλεγχος σύγκρουσης
+    checkCollision();
+
+});
+
+</script>
+
+</body>
+</html>

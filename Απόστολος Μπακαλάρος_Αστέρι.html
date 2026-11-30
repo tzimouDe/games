@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Star Collector - Συλλογή Αστεριών</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+    color: white;
+    background: linear-gradient(135deg, #10182e, #1d3155, #10182e);
+}
+
+h1 {
+    font-size: clamp(30px, 5vw, 46px);
+    font-weight: 900;
+    color: #ffe45c;
+    text-align: center;
+    margin-bottom: 8px;
+    text-shadow: 0 0 12px #ffca28;
+}
+
+.subtitle {
+    font-size: 18px;
+    color: #e1edff;
+    margin-bottom: 22px;
+    text-align: center;
+}
+
+.container {
+    width: 850px;
+    max-width: 100%;
+    padding: 20px;
+    background: #1d2d49;
+    border: 3px solid #65b5ff;
+    border-radius: 22px;
+    box-shadow: 0 0 25px rgba(75,160,255,.3);
+}
+
+#scoreboard {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.info-box {
+    flex: 1;
+    padding: 14px;
+    background: #101d34;
+    border: 2px solid #557da9;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.info-label {
+    display: block;
+    color: #dceaff;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.info-value {
+    font-size: 36px;
+    font-weight: 900;
+}
+
+#score {
+    color: #ffe45c;
+}
+
+#timer {
+    color: #63f0a8;
+}
+
+#game {
+    width: 100%;
+    height: 500px;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle, #29466f, #142640);
+    border: 4px solid #91caff;
+    border-radius: 17px;
+    box-shadow: inset 0 0 25px rgba(0,0,0,.4);
+}
+
+/* ΠΑΙΚΤΗΣ */
+
+#player {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    left: 50px;
+    top: 50px;
+    background: linear-gradient(135deg, #43baff, #0871df);
+    border: 3px solid #b3e3ff;
+    border-radius: 10px;
+    box-shadow: 0 0 15px #168bff;
+    z-index: 2;
+}
+
+/* ΑΣΤΕΡΙ */
+
+#star {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    left: 380px;
+    top: 220px;
+    color: #ffe45c;
+    font-size: 40px;
+    line-height: 40px;
+    text-align: center;
+    text-shadow: 0 0 10px #ffe45c, 0 0 22px #ffb300;
+    user-select: none;
+    pointer-events: none;
+    animation: glow 1s infinite alternate;
+    z-index: 1;
+}
+
+@keyframes glow {
+    from {
+        transform: scale(.9) rotate(-8deg);
+    }
+
+    to {
+        transform: scale(1.12) rotate(8deg);
+    }
+}
+
+/* ΕΜΠΟΔΙΑ */
+
+.obstacle {
+    position: absolute;
+    width: 12%;
+    height: 13%;
+    background: linear-gradient(135deg, #ff5b5b, #a91535);
+    border: 3px solid #ffaaaa;
+    border-radius: 10px;
+    box-shadow: 0 0 12px rgba(255,50,70,.5);
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* ΚΟΥΜΠΙ */
+
+#startButton {
+    display: block;
+    margin: 22px auto 0;
+    padding: 16px 32px;
+    color: white;
+    background: linear-gradient(135deg, #168bff, #005fc9);
+    border: 2px solid #a5d8ff;
+    border-radius: 13px;
+    font-size: 20px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #06458a;
+    transition: .2s;
+}
+
+#startButton:hover {
+    background: #319eff;
+    transform: translateY(-2px);
+}
+
+#startButton:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #06458a;
+}
+
+#startButton:focus-visible {
+    outline: 4px solid #ffe45c;
+    outline-offset: 4px;
+}
+
+/* ΜΗΝΥΜΑ */
+
+#message {
+    min-height: 38px;
+    margin-top: 20px;
+    color: #ffe45c;
+    font-size: 23px;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* ΟΔΗΓΙΕΣ */
+
+.instructions {
+    margin-top: 18px;
+    padding: 16px;
+    background: #101d34;
+    border: 2px solid #557da9;
+    border-radius: 13px;
+    text-align: center;
+    line-height: 1.8;
+}
+
+.main-instruction {
+    color: #ffe45c;
+    font-size: 21px;
+    font-weight: bold;
+}
+
+.secondary {
+    color: #e1edff;
+    font-size: 16px;
+}
+
+/* ΜΙΚΡΕΣ ΟΘΟΝΕΣ */
+
+@media(max-width: 600px) {
+
+    body {
+        padding: 12px;
+    }
+
+    .container {
+        padding: 12px;
+    }
+
+    #game {
+        height: 400px;
+    }
+
+    .info-value {
+        font-size: 29px;
+    }
+
+    .info-label {
+        font-size: 15px;
+    }
+
+    #message {
+        font-size: 19px;
+    }
+
+    .main-instruction {
+        font-size: 18px;
+    }
+
+    .secondary {
+        font-size: 14px;
+    }
+
+    #startButton {
+        font-size: 17px;
+        padding: 14px 20px;
+    }
+}
+
+@media(prefers-reduced-motion: reduce) {
+    #star {
+        animation: none;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>⭐ STAR COLLECTOR ⭐</h1>
+
+<div class="subtitle">
+    Το παιχνίδι της συλλογής αστεριών!
+</div>
+
+<div class="container">
+
+    <div id="scoreboard">
+
+        <div class="info-box">
+            <span class="info-label">🏆 ΣΚΟΡ</span>
+            <span id="score" class="info-value">0</span>
+        </div>
+
+        <div class="info-box">
+            <span class="info-label">⏱ ΧΡΟΝΟΣ</span>
+            <span class="info-value">
+                <span id="timer">30</span>
+                <span style="font-size:17px">sec</span>
+            </span>
+        </div>
+
+    </div>
+
+    <div id="game">
+
+        <div id="player"></div>
+
+        <div id="star">★</div>
+
+        <!-- ΕΜΠΟΔΙΑ -->
+
+        <div class="obstacle" style="left:25%; top:20%;"></div>
+
+        <div class="obstacle" style="left:65%; top:15%;"></div>
+
+        <div class="obstacle" style="left:45%; top:55%;"></div>
+
+        <div class="obstacle" style="left:12%; top:72%;"></div>
+
+        <div class="obstacle" style="left:78%; top:72%;"></div>
+
+    </div>
+
+    <button id="startButton" type="button">
+        ▶ ΕΝΑΡΞΗ / ΝΕΟ ΠΑΙΧΝΙΔΙ
+    </button>
+
+    <div id="message" aria-live="polite">
+        Πάτησε ΕΝΑΡΞΗ για να παίξεις! ⭐
+    </div>
+
+    <div class="instructions">
+
+        <div class="main-instruction">
+            🎮 Κινήσου με τα βελάκια και πιάσε τα αστέρια! ⭐
+        </div>
+
+        <div class="secondary">
+            Χρησιμοποίησε τα βελάκια του πληκτρολογίου
+            ή τα πλήκτρα W, A, S, D.
+
+            <br>
+
+            Απόφυγε τα κόκκινα εμπόδια!
+
+            <br>
+
+            Το αστέρι αλλάζει θέση κάθε 5 δευτερόλεπτα.
+
+            <br>
+
+            Μάζεψε όσα περισσότερα αστέρια μπορείς
+            μέσα σε 30 δευτερόλεπτα!
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+// ΣΤΟΙΧΕΙΑ ΠΑΙΧΝΙΔΙΟΥ
+
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const star = document.getElementById("star");
+
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+const startButton = document.getElementById("startButton");
+const message = document.getElementById("message");
+
+const obstacles = document.querySelectorAll(".obstacle");
+
+
+// ΜΕΤΑΒΛΗΤΕΣ ΠΑΙΚΤΗ
+
+let playerX = 50;
+let playerY = 50;
+
+const speed = 5;
+const playerSize = 40;
+const starSize = 40;
+
+
+// ΣΚΟΡ ΚΑΙ ΧΡΟΝΟΣ
+
+let score = 0;
+let timeLeft = 30;
+
+
+// ΚΑΤΑΣΤΑΣΗ ΠΑΙΧΝΙΔΙΟΥ
+
+let gameRunning = false;
+
+let animationId = null;
+let timerInterval = null;
+let starInterval = null;
+
+
+// ΠΛΗΚΤΡΑ ΚΙΝΗΣΗΣ
+
+const keys = {};
+
+
+// ΘΕΣΗ ΑΣΤΕΡΙΟΥ
+
+let starX = 380;
+let starY = 220;
+
+
+// ΕΛΕΓΧΟΣ ΣΥΓΚΡΟΥΣΗΣ
+
+function isColliding(x1, y1, w1, h1, x2, y2, w2, h2) {
+
+    return (
+        x1 < x2 + w2 &&
+        x1 + w1 > x2 &&
+        y1 < y2 + h2 &&
+        y1 + h1 > y2
+    );
+
+}
+
+
+// ΕΛΕΓΧΟΣ ΣΥΓΚΡΟΥΣΗΣ ΜΕ ΕΜΠΟΔΙΑ
+
+function hitsObstacle(x, y) {
+
+    for (const obstacle of obstacles) {
+
+        const obstacleX = obstacle.offsetLeft;
+        const obstacleY = obstacle.offsetTop;
+
+        const obstacleWidth = obstacle.offsetWidth;
+        const obstacleHeight = obstacle.offsetHeight;
+
+        if (
+            isColliding(
+                x,
+                y,
+                playerSize,
+                playerSize,
+                obstacleX,
+                obstacleY,
+                obstacleWidth,
+                obstacleHeight
+            )
+        ) {
+            return true;
+        }
+
+    }
+
+    return false;
+
+}
+
+
+// ΚΑΤΑΓΡΑΦΗ ΠΛΗΚΤΡΩΝ
+
+document.addEventListener("keydown", function(event) {
+
+    const key = event.key.toLowerCase();
+
+    if ([
+        "arrowup",
+        "arrowdown",
+        "arrowleft",
+        "arrowright",
+        "w", "a", "s", "d"
+    ].includes(key)) {
+
+        event.preventDefault();
+
+        if (gameRunning) {
+            keys[key] = true;
+        }
+
+    }
+
+});
+
+
+// ΑΠΕΛΕΥΘΕΡΩΣΗ ΠΛΗΚΤΡΩΝ
+
+document.addEventListener("keyup", function(event) {
+
+    keys[event.key.toLowerCase()] = false;
+
+});
+
+
+// ΚΑΘΑΡΙΣΜΟΣ ΠΛΗΚΤΡΩΝ
+
+function clearKeys() {
+
+    for (const key in keys) {
+        keys[key] = false;
+    }
+
+}
+
+
+// ΤΥΧΑΙΑ ΘΕΣΗ ΑΣΤΕΡΙΟΥ
+
+function moveStar() {
+
+    const maxX = game.clientWidth - starSize;
+    const maxY = game.clientHeight - starSize;
+
+    let attempts = 0;
+    let validPosition = false;
+
+    while (!validPosition && attempts < 200) {
+
+        starX = Math.random() * maxX;
+        starY = Math.random() * maxY;
+
+        validPosition = !hitsObstacle(starX, starY);
+
+        // ΝΑ ΜΗΝ ΕΜΦΑΝΙΖΕΤΑΙ ΠΑΝΩ ΣΤΟΝ ΠΑΙΚΤΗ
+
+        if (
+            validPosition &&
+            isColliding(
+                starX,
+                starY,
+                starSize,
+                starSize,
+                playerX,
+                playerY,
+                playerSize,
+                playerSize
+            )
+        ) {
+            validPosition = false;
+        }
+
+        attempts++;
+
+    }
+
+    star.style.left = starX + "px";
+    star.style.top = starY + "px";
+
+}
+
+
+// ΕΛΕΓΧΟΣ ΣΥΛΛΟΓΗΣ ΑΣΤΕΡΙΟΥ
+
+function checkCollision() {
+
+    if (
+        isColliding(
+            playerX,
+            playerY,
+            playerSize,
+            playerSize,
+            starX,
+            starY,
+            starSize,
+            starSize
+        )
+    ) {
+
+        score++;
+
+        scoreDisplay.textContent = score;
+
+        moveStar();
+
+    }
+
+}
+
+
+// ΚΥΡΙΑ ΛΕΙΤΟΥΡΓΙΑ ΠΑΙΧΝΙΔΙΟΥ
+
+function update() {
+
+    if (!gameRunning) {
+        return;
+    }
+
+    let nextX = playerX;
+    let nextY = playerY;
+
+
+    // ΚΙΝΗΣΗ ΠΑΝΩ
+
+    if (keys["arrowup"] || keys["w"]) {
+        nextY -= speed;
+    }
+
+
+    // ΚΙΝΗΣΗ ΚΑΤΩ
+
+    if (keys["arrowdown"] || keys["s"]) {
+        nextY += speed;
+    }
+
+
+    // ΚΙΝΗΣΗ ΑΡΙΣΤΕΡΑ
+
+    if (keys["arrowleft"] || keys["a"]) {
+        nextX -= speed;
+    }
+
+
+    // ΚΙΝΗΣΗ ΔΕΞΙΑ
+
+    if (keys["arrowright"] || keys["d"]) {
+        nextX += speed;
+    }
+
+
+    // ΟΡΙΑ ΠΙΣΤΑΣ
+
+    const maxX = game.clientWidth - playerSize;
+    const maxY = game.clientHeight - playerSize;
+
+    nextX = Math.max(0, Math.min(nextX, maxX));
+    nextY = Math.max(0, Math.min(nextY, maxY));
+
+
+    // ΟΡΙΖΟΝΤΙΑ ΚΙΝΗΣΗ
+
+    if (!hitsObstacle(nextX, playerY)) {
+        playerX = nextX;
+    }
+
+
+    // ΚΑΘΕΤΗ ΚΙΝΗΣΗ
+
+    if (!hitsObstacle(playerX, nextY)) {
+        playerY = nextY;
+    }
+
+
+    // ΕΝΗΜΕΡΩΣΗ ΘΕΣΗΣ
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+
+
+    // ΣΥΛΛΟΓΗ ΑΣΤΕΡΙΟΥ
+
+    checkCollision();
+
+
+    // ΕΠΟΜΕΝΟ FRAME
+
+    animationId = requestAnimationFrame(update);
+
+}
+
+
+// ΕΝΑΡΞΗ ΠΑΙΧΝΙΔΙΟΥ
+
+function startGame() {
+
+    // ΣΤΑΜΑΤΗΜΑ ΠΡΟΗΓΟΥΜΕΝΩΝ ΛΕΙΤΟΥΡΓΙΩΝ
+
+    clearInterval(timerInterval);
+    clearInterval(starInterval);
+
+    if (animationId !== null) {
+
+        cancelAnimationFrame(animationId);
+        animationId = null;
+
+    }
+
+
+    // ΜΗΔΕΝΙΣΜΟΣ ΣΚΟΡ ΚΑΙ ΧΡΟΝΟΥ
+
+    score = 0;
+    timeLeft = 30;
+
+    scoreDisplay.textContent = score;
+    timerDisplay.textContent = timeLeft;
+
+
+    // ΑΡΧΙΚΗ ΘΕΣΗ ΠΑΙΚΤΗ
+
+    playerX = 50;
+    playerY = 50;
+
+    player.style.left = playerX + "px";
+    player.style.top = playerY + "px";
+
+
+    // ΚΑΘΑΡΙΣΜΟΣ ΠΛΗΚΤΡΩΝ
+
+    clearKeys();
+
+
+    // ΝΕΑ ΘΕΣΗ ΑΣΤΕΡΙΟΥ
+
+    moveStar();
+
+
+    // ΕΝΕΡΓΟΠΟΙΗΣΗ ΠΑΙΧΝΙΔΙΟΥ
+
+    gameRunning = true;
+
+    message.textContent = "Καλή επιτυχία! ⭐";
+
+
+    // ΕΚΚΙΝΗΣΗ ΚΙΝΗΣΗΣ
+
+    animationId = requestAnimationFrame(update);
+
+
+    // ΑΛΛΑΓΗ ΘΕΣΗΣ ΑΣΤΕΡΙΟΥ ΚΑΘΕ 5 ΔΕΥΤΕΡΟΛΕΠΤΑ
+
+    starInterval = setInterval(function() {
+
+        if (gameRunning) {
+            moveStar();
+        }
+
+    }, 5000);
+
+
+    // ΑΝΤΙΣΤΡΟΦΗ ΜΕΤΡΗΣΗ
+
+    timerInterval = setInterval(function() {
+
+        if (!gameRunning) {
+            return;
+        }
+
+        timeLeft--;
+
+        timerDisplay.textContent = timeLeft;
+
+        // ΤΕΛΟΣ ΧΡΟΝΟΥ
+
+        if (timeLeft <= 0) {
+            endGame();
+        }
+
+    }, 1000);
+
+}
+
+
+// ΤΕΛΟΣ ΠΑΙΧΝΙΔΙΟΥ
+
+function endGame() {
+
+    gameRunning = false;
+
+    // ΣΤΑΜΑΤΗΜΑ ΧΡΟΝΟΜΕΤΡΟΥ
+
+    clearInterval(timerInterval);
+    timerInterval = null;
+
+
+    // ΣΤΑΜΑΤΗΜΑ ΑΛΛΑΓΗΣ ΑΣΤΕΡΙΟΥ
+
+    clearInterval(starInterval);
+    starInterval = null;
+
+
+    // ΣΤΑΜΑΤΗΜΑ ΚΙΝΗΣΗΣ
+
+    if (animationId !== null) {
+
+        cancelAnimationFrame(animationId);
+        animationId = null;
+
+    }
+
+
+    // ΚΑΘΑΡΙΣΜΟΣ ΠΛΗΚΤΡΩΝ
+
+    clearKeys();
+
+
+    // ΤΕΛΙΚΟ ΣΚΟΡ
+
+    message.innerHTML =
+        "🏁 ΤΕΛΟΣ ΠΑΙΧΝΙΔΙΟΥ! 🏁<br>" +
+        "Τελικό σκορ: " + score + " πόντοι ⭐";
+
+}
+
+
+// ΚΟΥΜΠΙ ΕΝΑΡΞΗΣ / ΝΕΟΥ ΠΑΙΧΝΙΔΙΟΥ
+
+startButton.addEventListener("click", startGame);
+
+
+// ΑΡΧΙΚΗ ΚΑΤΑΣΤΑΣΗ
+
+gameRunning = false;
+
+</script>
